@@ -108,7 +108,7 @@ final class ScanEngine: ObservableObject {
     }
 
     /// Accent for the status dot.
-    var statusColorKind: StatusColorKind {
+    var statusColorKind: AppTheme.StatusColorKind {
         switch phase {
         case .idle: return .neutral
         case .running: return .running
@@ -125,7 +125,7 @@ final class ScanEngine: ObservableObject {
     }
 
     /// Button mode: Start / Cancel / Check Again.
-    var buttonMode: ButtonMode {
+    var buttonMode: AppTheme.ButtonMode {
         phase == .running ? .cancel : (phase == .idle ? .start : .again)
     }
 
