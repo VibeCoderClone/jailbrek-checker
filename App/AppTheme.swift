@@ -125,6 +125,13 @@ extension View {
     /// iOS 26 Liquid Glass surface; falls back to the flat translucent
     /// card look on earlier OS versions (the app targets iOS 16).
     ///
+    /// The shape is constrained to `InsettableShape` (a superset of
+    /// `Shape` that covers `Circle`, `Capsule`, `RoundedRectangle`, …)
+    /// because the fallback draws the border with `strokeBorder`, which
+    /// plain `Shape` does not provide — with `<S: Shape>` the fallback
+    /// itself fails to compile ("value of type 'S' has no member
+    /// 'strokeBorder'").
+    ///
     /// `glassEffect` needs the iOS 26 SDK at BUILD time, not just at run
     /// time: `#available` is a runtime check, so toolchains without the
     /// iOS 26 SDK (e.g. Xcode 16 / iOS 18.5 — the CI runner) cannot
@@ -133,9 +140,9 @@ extension View {
     /// (Xcode 26 ships Swift 6.2); older toolchains compile only the
     /// fallback below.
     @ViewBuilder
-    func liquidGlass<S: Shape>(in shape: S,
-                               fallbackFill: Color = Color.white.opacity(0.05),
-                               fallbackBorder: Color = Color.white.opacity(0.07)) -> some View {
+    func liquidGlass<S: InsettableShape>(in shape: S,
+                                         fallbackFill: Color = Color.white.opacity(0.05),
+                                         fallbackBorder: Color = Color.white.opacity(0.07)) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             self.glassEffect(.regular, in: shape)

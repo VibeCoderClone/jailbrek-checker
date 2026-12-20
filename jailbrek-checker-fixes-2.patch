@@ -1,0 +1,57 @@
+diff --git a/App/AppTheme.swift b/App/AppTheme.swift
+index 7a1d9a5..513b3d8 100644
+--- a/App/AppTheme.swift
++++ b/App/AppTheme.swift
+@@ -125,6 +125,13 @@ extension View {
+     /// iOS 26 Liquid Glass surface; falls back to the flat translucent
+     /// card look on earlier OS versions (the app targets iOS 16).
+     ///
++    /// The shape is constrained to `InsettableShape` (a superset of
++    /// `Shape` that covers `Circle`, `Capsule`, `RoundedRectangle`, …)
++    /// because the fallback draws the border with `strokeBorder`, which
++    /// plain `Shape` does not provide — with `<S: Shape>` the fallback
++    /// itself fails to compile ("value of type 'S' has no member
++    /// 'strokeBorder'").
++    ///
+     /// `glassEffect` needs the iOS 26 SDK at BUILD time, not just at run
+     /// time: `#available` is a runtime check, so toolchains without the
+     /// iOS 26 SDK (e.g. Xcode 16 / iOS 18.5 — the CI runner) cannot
+@@ -133,9 +140,9 @@ extension View {
+     /// (Xcode 26 ships Swift 6.2); older toolchains compile only the
+     /// fallback below.
+     @ViewBuilder
+-    func liquidGlass<S: Shape>(in shape: S,
+-                               fallbackFill: Color = Color.white.opacity(0.05),
+-                               fallbackBorder: Color = Color.white.opacity(0.07)) -> some View {
++    func liquidGlass<S: InsettableShape>(in shape: S,
++                                         fallbackFill: Color = Color.white.opacity(0.05),
++                                         fallbackBorder: Color = Color.white.opacity(0.07)) -> some View {
+         #if compiler(>=6.2)
+         if #available(iOS 26.0, *) {
+             self.glassEffect(.regular, in: shape)
+diff --git a/App/UI/Components.swift b/App/UI/Components.swift
+index aabfe23..3355a27 100644
+--- a/App/UI/Components.swift
++++ b/App/UI/Components.swift
+@@ -564,13 +564,20 @@ struct ScanButtonView: View {
+         .accessibilityLabel(accessibilityText)
+     }
+ 
+-    /// iOS 26 Liquid Glass prominent style (build-time-gated; see body).
++    #if compiler(>=6.2)
++    /// iOS 26 Liquid Glass prominent style. The whole property — not
++    /// just its call site in `body` — must sit behind the build-time
++    /// gate: `#available` is only a runtime check, and the
++    /// `.glassProminent` symbol does not exist in older SDKs (Xcode 16 /
++    /// iOS 18.5), so an ungated declaration would still be type-checked
++    /// and fail there even though `body` never references it.
+     private var glassButton: some View {
+         Button(action: action) { buttonLabel }
+             .buttonStyle(.glassProminent)
+             .tint(glassTint)
+             .controlSize(.large)
+     }
++    #endif
+ 
+     /// Gradient fallback used below iOS 26 and by toolchains without
+     /// the iOS 26 SDK.

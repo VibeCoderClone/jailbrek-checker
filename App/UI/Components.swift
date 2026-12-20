@@ -564,13 +564,20 @@ struct ScanButtonView: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    /// iOS 26 Liquid Glass prominent style (build-time-gated; see body).
+    #if compiler(>=6.2)
+    /// iOS 26 Liquid Glass prominent style. The whole property — not
+    /// just its call site in `body` — must sit behind the build-time
+    /// gate: `#available` is only a runtime check, and the
+    /// `.glassProminent` symbol does not exist in older SDKs (Xcode 16 /
+    /// iOS 18.5), so an ungated declaration would still be type-checked
+    /// and fail there even though `body` never references it.
     private var glassButton: some View {
         Button(action: action) { buttonLabel }
             .buttonStyle(.glassProminent)
             .tint(glassTint)
             .controlSize(.large)
     }
+    #endif
 
     /// Gradient fallback used below iOS 26 and by toolchains without
     /// the iOS 26 SDK.
