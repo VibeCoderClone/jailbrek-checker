@@ -1,0 +1,543 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00000000B12EDA3DDF058D6C /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000CD6F48954421A4CB /* AppTheme.swift */; };
+		00000000A70B34E1910FFC16 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000004EC759C95CCB6FF3 /* ContentView.swift */; };
+		0000000029CBB9754A425A37 /* JailbreakCheckerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */; };
+		00000000C772F96C3ECD85FF /* LiveDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */; };
+		00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000773FB16A035E34F /* ScanEngine.swift */; };
+		000000004A214A538A534881 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBC9FA02BDFCABE4 /* Components.swift */; };
+		0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */; };
+		000000004136B1CA8380B254 /* FogBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000075B9E35CF484AC57 /* FogBackgroundView.swift */; };
+		000000007228C8FF9F360076 /* FogRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FB5B33F13B3E34B1 /* FogRenderer.swift */; };
+		00000000498215F61A64DAB0 /* OptionsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000C0DF7906F0C15C89 /* OptionsSheet.swift */; };
+		0000000069970CE5F38F111B /* DetectionModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000958085EA07E3090 /* DetectionModule.swift */; };
+		000000005675204241D1213B /* DeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000F6EF892C229A1340 /* DeviceEnvironment.swift */; };
+		00000000A6E32FE96EC827CB /* Evidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BC6733656D17B626 /* Evidence.swift */; };
+		0000000061BA9833DD5DE0F9 /* RiskScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D5357EEF3CC53D54 /* RiskScorer.swift */; };
+		00000000BE36DD1E7BF272AB /* SignalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000009BC0B23D62E4084C /* SignalCatalog.swift */; };
+		000000004C3492B0306AC9B5 /* EnvironmentProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */; };
+		00000000A5B3F12374A7D20D /* FilesystemOverlayProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */; };
+		00000000642B65CDF9DA8605 /* LoadedImagesProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003571A890F1248C4C /* LoadedImagesProbe.swift */; };
+		0000000019D586ED1DDD7765 /* SchemeHandlerProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */; };
+		00000000FA62AF9B6BF8A68E /* TripwireProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000F6B2FA5BC2E01553 /* TripwireProbe.swift */; };
+		000000006730E952584BCEFA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000DE1AB7BDF0F3C86B /* Assets.xcassets */; };
+		00000000D7B1E29DFA70F3AD /* MockDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */; };
+		00000000F875246080C468F1 /* ProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000056F63F0D8F31A80E /* ProbeTests.swift */; };
+		000000004A7705DCDB561EDC /* RiskScorerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JailbreakChecker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000692502A3E1556BA3 /* JailbreakCheckerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JailbreakCheckerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000CD6F48954421A4CB /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppTheme.swift"; sourceTree = "<group>"; };
+		00000000DE1AB7BDF0F3C86B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		000000004EC759C95CCB6FF3 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
+		00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveDeviceEnvironment.swift"; sourceTree = "<group>"; };
+		000000000773FB16A035E34F /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanEngine.swift"; sourceTree = "<group>"; };
+		00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JailbreakCheckerApp.swift"; sourceTree = "<group>"; };
+		00000000BBC9FA02BDFCABE4 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
+		00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EvidenceSheet.swift"; sourceTree = "<group>"; };
+		0000000075B9E35CF484AC57 /* FogBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogBackgroundView.swift"; sourceTree = "<group>"; };
+		00000000FB5B33F13B3E34B1 /* FogRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogRenderer.swift"; sourceTree = "<group>"; };
+		00000000C0DF7906F0C15C89 /* OptionsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OptionsSheet.swift"; sourceTree = "<group>"; };
+		000000000958085EA07E3090 /* DetectionModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DetectionModule.swift"; sourceTree = "<group>"; };
+		00000000F6EF892C229A1340 /* DeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeviceEnvironment.swift"; sourceTree = "<group>"; };
+		00000000BC6733656D17B626 /* Evidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Evidence.swift"; sourceTree = "<group>"; };
+		00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EnvironmentProbe.swift"; sourceTree = "<group>"; };
+		000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilesystemOverlayProbe.swift"; sourceTree = "<group>"; };
+		000000003571A890F1248C4C /* LoadedImagesProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LoadedImagesProbe.swift"; sourceTree = "<group>"; };
+		00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SchemeHandlerProbe.swift"; sourceTree = "<group>"; };
+		00000000F6B2FA5BC2E01553 /* TripwireProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TripwireProbe.swift"; sourceTree = "<group>"; };
+		00000000D5357EEF3CC53D54 /* RiskScorer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RiskScorer.swift"; sourceTree = "<group>"; };
+		000000009BC0B23D62E4084C /* SignalCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SignalCatalog.swift"; sourceTree = "<group>"; };
+		00000000F50AFB73AF259FE4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MockDeviceEnvironment.swift"; sourceTree = "<group>"; };
+		0000000056F63F0D8F31A80E /* ProbeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProbeTests.swift"; sourceTree = "<group>"; };
+		000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RiskScorerTests.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0000000041A43C6C1A65B66B /* main group */ = {
+			isa = PBXGroup;
+			children = (
+				00000000E580C4C6F457B7E1 /* App */,
+				00000000C0331AFFC5AD0535 /* Core */,
+				00000000D00C83068EE3A561 /* Support */,
+				00000000B0C151CC14E6EB63 /* Tests */,
+				00000000EEA90AA769B1462D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		00000000EEA90AA769B1462D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */,
+				00000000692502A3E1556BA3 /* JailbreakCheckerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		00000000E580C4C6F457B7E1 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				000000002B17FA647C323189 /* App */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		00000000C0331AFFC5AD0535 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				000000004135099F30B496C1 /* Core */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		00000000B0C151CC14E6EB63 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				00000000989673FC2CAB4519 /* Tests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		00000000D00C83068EE3A561 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				00000000F50AFB73AF259FE4 /* Info.plist */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		000000008647A88517BAB53D /* Detection */ = {
+			isa = PBXGroup;
+			children = (
+				00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		00000000456CD2F232510B68 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				000000000773FB16A035E34F /* ScanEngine.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		000000002B35F56A282D5E04 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				00000000BBC9FA02BDFCABE4 /* Components.swift */,
+				00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */,
+				0000000075B9E35CF484AC57 /* FogBackgroundView.swift */,
+				00000000FB5B33F13B3E34B1 /* FogRenderer.swift */,
+				00000000C0DF7906F0C15C89 /* OptionsSheet.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		000000002B17FA647C323189 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				000000008647A88517BAB53D /* Detection */,
+				00000000456CD2F232510B68 /* Engine */,
+				000000002B35F56A282D5E04 /* UI */,
+				00000000CD6F48954421A4CB /* AppTheme.swift */,
+				00000000DE1AB7BDF0F3C86B /* Assets.xcassets */,
+				000000004EC759C95CCB6FF3 /* ContentView.swift */,
+				00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		00000000B73E330385EBFD65 /* Probes */ = {
+			isa = PBXGroup;
+			children = (
+				00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */,
+				000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */,
+				000000003571A890F1248C4C /* LoadedImagesProbe.swift */,
+				00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */,
+				00000000F6B2FA5BC2E01553 /* TripwireProbe.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		000000004135099F30B496C1 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				00000000B73E330385EBFD65 /* Probes */,
+				000000000958085EA07E3090 /* DetectionModule.swift */,
+				00000000F6EF892C229A1340 /* DeviceEnvironment.swift */,
+				00000000BC6733656D17B626 /* Evidence.swift */,
+				00000000D5357EEF3CC53D54 /* RiskScorer.swift */,
+				000000009BC0B23D62E4084C /* SignalCatalog.swift */,
+			);
+			sourceTree = "<group>";
+		};
+		00000000989673FC2CAB4519 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */,
+				0000000056F63F0D8F31A80E /* ProbeTests.swift */,
+				000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00000000AAEB8F46F4BB4AFD /* JailbreakChecker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000007CC760166358D4BA /* Build configuration list for PBXNativeTarget "JailbreakChecker" */;
+			buildPhases = (
+				000000008220483C1EFB579D /* Sources */,
+				00000000CC7405EC95B6B77E /* Frameworks */,
+				00000000522A9586B3152692 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = JailbreakChecker;
+			packageProductDependencies = ();
+			productName = JailbreakChecker;
+			productReference = 00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */;
+			productType = "com.apple.product-type.application";
+		};
+		00000000FA5782DB85B5A717 /* JailbreakCheckerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000B03B7959972207D8 /* Build configuration list for PBXNativeTarget "JailbreakCheckerTests" */;
+			buildPhases = (
+				00000000567DD2BFFAD8A0B7 /* Sources */,
+				00000000A15975BF6F05FB74 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (
+				000000003A064D7A7CF57A59 /* PBXTargetDependency */,
+			);
+			name = JailbreakCheckerTests;
+			packageProductDependencies = ();
+			productName = JailbreakCheckerTests;
+			productReference = 00000000692502A3E1556BA3 /* JailbreakCheckerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000DA0B7C61DC62706 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					00000000AAEB8F46F4BB4AFD = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					00000000FA5782DB85B5A717 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 00000000AAEB8F46F4BB4AFD;
+					};
+				};
+			};
+			buildConfigurationList = 00000000405A5F170D37B6EC /* Build configuration list for PBXProject "JailbreakChecker" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 0000000041A43C6C1A65B66B;
+			productRefGroup = 00000000EEA90AA769B1462D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				00000000AAEB8F46F4BB4AFD /* JailbreakChecker */,
+				00000000FA5782DB85B5A717 /* JailbreakCheckerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXContainerItemProxy section */
+		000000009131C81E2E1E5828 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000DA0B7C61DC62706 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000AAEB8F46F4BB4AFD;
+			remoteInfo = JailbreakChecker;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		000000003A064D7A7CF57A59 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00000000AAEB8F46F4BB4AFD /* JailbreakChecker */;
+			targetProxy = 000000009131C81E2E1E5828 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000008220483C1EFB579D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000B12EDA3DDF058D6C /* AppTheme.swift in Sources */,
+				00000000A70B34E1910FFC16 /* ContentView.swift in Sources */,
+				0000000029CBB9754A425A37 /* JailbreakCheckerApp.swift in Sources */,
+				00000000C772F96C3ECD85FF /* LiveDeviceEnvironment.swift in Sources */,
+				00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */,
+				000000004A214A538A534881 /* Components.swift in Sources */,
+				0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */,
+				000000004136B1CA8380B254 /* FogBackgroundView.swift in Sources */,
+				000000007228C8FF9F360076 /* FogRenderer.swift in Sources */,
+				00000000498215F61A64DAB0 /* OptionsSheet.swift in Sources */,
+				0000000069970CE5F38F111B /* DetectionModule.swift in Sources */,
+				000000005675204241D1213B /* DeviceEnvironment.swift in Sources */,
+				00000000A6E32FE96EC827CB /* Evidence.swift in Sources */,
+				0000000061BA9833DD5DE0F9 /* RiskScorer.swift in Sources */,
+				00000000BE36DD1E7BF272AB /* SignalCatalog.swift in Sources */,
+				000000004C3492B0306AC9B5 /* EnvironmentProbe.swift in Sources */,
+				00000000A5B3F12374A7D20D /* FilesystemOverlayProbe.swift in Sources */,
+				00000000642B65CDF9DA8605 /* LoadedImagesProbe.swift in Sources */,
+				0000000019D586ED1DDD7765 /* SchemeHandlerProbe.swift in Sources */,
+				00000000FA62AF9B6BF8A68E /* TripwireProbe.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000567DD2BFFAD8A0B7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000D7B1E29DFA70F3AD /* MockDeviceEnvironment.swift in Sources */,
+				00000000F875246080C468F1 /* ProbeTests.swift in Sources */,
+				000000004A7705DCDB561EDC /* RiskScorerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		00000000CC7405EC95B6B77E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000A15975BF6F05FB74 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00000000522A9586B3152692 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000006730E952584BCEFA /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		00000000B477517AFFA1418A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		0000000017490B51481EDC10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		00000000B3DDD8CCD94E52A0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Jailbreak Checker";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakChecker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000008F21B7B184073536 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Jailbreak Checker";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakChecker;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0000000032B8EC8E5D4F20A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakCheckerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JailbreakChecker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JailbreakChecker";
+			};
+			name = Debug;
+		};
+		00000000D4C228AA1C88D2AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakCheckerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JailbreakChecker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JailbreakChecker";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000405A5F170D37B6EC /* Build configuration list for PBXProject "JailbreakChecker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000B477517AFFA1418A /* Debug */,
+				0000000017490B51481EDC10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000007CC760166358D4BA /* Build configuration list for PBXNativeTarget "JailbreakChecker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000B3DDD8CCD94E52A0 /* Debug */,
+				000000008F21B7B184073536 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000B03B7959972207D8 /* Build configuration list for PBXNativeTarget "JailbreakCheckerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0000000032B8EC8E5D4F20A6 /* Debug */,
+				00000000D4C228AA1C88D2AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 000000000DA0B7C61DC62706 /* Project object */;
+}

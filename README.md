@@ -1,0 +1,113 @@
+# Jailbreak Checker
+
+A native iOS jailbreak-detection scanner built with **Swift + SwiftUI**, implementing the **Project Credence** architecture from the companion research document (`ios-jailbreak-detection-research.md` in this delivery). The interface is a faithful native recreation of the supplied HTML reference design — animated fog canvas, glass scan card, step list, verbose log box, progress bar, and options sheet — with **no WebView and no simulated results**.
+
+> another vibecode garbage
+---
+
+## 1. Features
+
+- **Evidence-based scoring, not a boolean.** Every probe produces tiered evidence (Hard / Strong / Weak); a log-odds scorer combines it into a probability with an independence gate and four verdict bands (Clean / Suspect / Elevated / Hostile) — a faithful port of the research document's reference scorer (§6.2).
+- **Eight scan steps** (10 in Deep Scan) covering the probe families PF-1, PF-2, PF-3, PF-4, PF-6 and the informational PF-5/PF-7 surfaces:
+  | Step | Probe family | What it really does |
+  |---|---|---|
+  | Reading device state | PF-6 | Device facts + `JB_ROOT_PATH` launch-environment marker |
+  | Package manager artifacts | PF-1 | `stat` probes for Cydia/Sileo/Zebra, dpkg/apt, Substrate-era paths |
+  | Scanning /var/jb anchors | PF-1 | Rootless anchor set with **content validation** (defeats empty decoys) |
+  | Root filesystem integrity | PF-6 | `getfsstat` mount flags (stock profile: read-only root) |
+  | Scheme handlers | PF-3 | `canOpenURL` for 5 declared schemes with the two-hit rule |
+  | Loaded-image audit | PF-2 | dyld image inventory vs. origin allowlist — foreign image = Hard evidence |
+  | Hook tripwires | PF-4 | dlsym + prologue byte inspection of libc/ObjC targets for B/BL/BR/BLR/BRK patch classes |
+  | App integrity & attestation | PF-7 (info) | Build/profile facts + App Attest capability; **never scored** (see COMPLIANCE) |
+  | *Deep:* Extended overlay sweep | PF-1 | Rare-artifact table + dangling-symlink checks |
+  | *Deep:* Tripwire re-verification | PF-4 | Diff of prologue snapshots → catches post-launch patching |
+- **Transparency everywhere.** The evidence sheet shows every finding with its tier, its observation kind (Confirmed vs. Suspicious), the correlation group, and the exact scoring rules that were applied.
+- **Honest failure semantics.** Unreadable paths, missing mount tables, and simulator gating map to *unknown* — zero update to the score, never negative evidence, never a fake result. Gated steps appear in the UI as `unavailable` with their reason.
+- **Accessible.** Reduce Motion replaces the fog loop and entrance/pulse animations with static/short states; Low Power Mode halves the fog frame rate.
+
+## 2. Project layout
+
+```
+JailbreakChecker/
+├── JailbreakChecker.xcodeproj/        # generated (scripts/gen_pbxproj.py)
+├── App/                               # iOS app target sources
+│   ├── JailbreakCheckerApp.swift      # entry point
+│   ├── ContentView.swift              # main screen (reference design)
+│   ├── AppTheme.swift                 # design tokens ported from the HTML
+│   ├── Engine/ScanEngine.swift        # orchestration + app state
+│   ├── Detection/LiveDeviceEnvironment.swift  # the ONLY platform-API file
+│   ├── UI/FogRenderer.swift           # native port of the fog canvas
+│   ├── UI/FogBackgroundView.swift     # 30 Hz backdrop, Reduce-Motion aware
+│   ├── UI/Components.swift            # top bar, steps, log box, progress, button
+│   ├── UI/OptionsSheet.swift          # Deep Scan / Verbose Logs
+│   ├── UI/EvidenceSheet.swift         # verdict + per-signal findings
+│   └── Assets.xcassets/               # AppIcon + AccentColor
+├── Core/                              # detection core (Foundation-only)
+│   ├── Evidence.swift                 # tiers, evidence, bands (report §6.2)
+│   ├── RiskScorer.swift               # log-odds scorer + independence gate
+│   ├── SignalCatalog.swift            # paths, schemes, tripwire targets, priors
+│   ├── DeviceEnvironment.swift        # probe-facing OS abstraction
+│   ├── DetectionModule.swift          # module contract + outcome types
+│   └── Probes/                        # the ten probe modules (pure logic)
+├── Support/Info.plist                 # custom keys (LSApplicationQueriesSchemes)
+├── Tests/                             # unit tests (run in Xcode and on Linux)
+├── docs/
+│   ├── ARCHITECTURE.md                # layers, scoring math, threading
+│   └── COMPLIANCE.md                  # per-technique App Store assessment
+└── README.md
+```
+
+**Key design rule:** everything under `Core/` imports only `Foundation`. All UIKit/MachO/DeviceCheck/dlsym/getfsstat usage is confined to `App/Detection/LiveDeviceEnvironment.swift` behind the `DeviceEnvironment` protocol. That is what makes the detection logic unit-testable and the platform surface auditable in one file.
+
+## 3. Build & run
+
+Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0), a free Apple ID for device deployment.
+
+1. Open `JailbreakChecker.xcodeproj` in Xcode.
+2. Select the **JailbreakChecker** scheme.
+3. Set your signing team: *Signing & Capabilities → Team*, and change `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.JailbreakChecker`) to an identifier under a bundle-ID you control (required for App Store/TestFlight distribution).
+4. Run on a **physical device** for meaningful results (⌘R). The Simulator runs the UI but hardware-only probes report `unavailable` by design (research §5.8) — the hint card in the app says so.
+
+Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 35 tests cover the scorer's worked examples from the research document, every probe module against a mock environment, and the stock-device guarantee.
+
+## 4. Verification status — what was tested where
+
+Be precise about the three states: *implemented*, *compiled*, *verified*.
+
+| Item | Status |
+|---|---|
+| Core detection logic (`Core/` + probes) | **Implemented, compiled, and verified**: type-checked and unit-tested with Swift 6.0.3 on Linux (`tools/verify-linux/sync-and-test.sh`) — **35/35 tests pass**, including the report's four worked scoring examples |
+| All 23 Swift files | **Implemented, syntax-verified** (`swiftc -parse` clean); Info.plist XML-validated |
+| Fog renderer noise math | **Implemented and verified**: the pure noise core (perm table, hash chain, fbm, fillLayer alpha pipeline) runs on Linux via `tools/fog_math_verify.swift` — all 8 statistical checks pass (non-trivial alpha range, frame animation, perm-table integrity) |
+| Generated `.xcodeproj` | **Implemented and cross-reference-validated** (83 objects, all IDs resolve, all fileRefs exist); **not built by Xcode in this environment** — no macOS available here |
+| SwiftUI UI layer, fog renderer, `LiveDeviceEnvironment` | **Implemented, parse-checked only**; needs a real Xcode build. Risk areas are called out in `docs/ARCHITECTURE.md` §7 |
+| On-device behavior (jailbroken + stock devices), App Attest support matrix, scheme-declaration behavior | **Not verified** — requires physical hardware. Follow the checklist below |
+
+### Physical-device test checklist (recommended before release)
+
+**Stock device (expect Clean, score 0%):**
+- Standard scan → all steps green/gray, verdict "No Jailbreak Detected".
+- Deep scan → no new indicators; `tripwire` steps report clean prologues.
+- Verify no step shows "indicators" — any hit on a stock device is a false positive to be investigated (check the signal ID in the evidence sheet).
+
+**Jailbroken device (Dopamine / palera1n rootless):**
+- Loaded-image audit should fire (Hard) if a tweak injects into the app; `/var/jb` anchor should validate (Strong); scheme hits for Sileo/Zebra count toward the two-hit rule.
+- With a hiding tweak active, expect the *remaining* surfaces (tripwires, mount state, environment marker) to corroborate rather than a single boolean flip.
+
+**Simulator:** hardware-only steps report `unavailable` with their reason; the status row still works. This is intentional, not a bug.
+
+## 5. Deviations from the reference design (deliberate)
+
+1. **No "Simulate Detection" toggle.** The reference page's demo toggle fabricates a positive result; a shipped scanner must never be able to fake findings.
+2. **No artificial scan pacing.** The HTML animates a fictional 8-step timeline; the app's scan completes as fast as the real probes do (millisecond-scale, research §6.6), with cooperative UI updates between steps.
+3. **Fine print inverted.** "All results are simulated locally" became "All checks run locally on this device — no data leaves it" because the app runs real probes.
+4. **Evidence sheet added.** Tapping the status row after a scan opens a detail sheet; the reference page had no equivalent, but the app needs somewhere to show tiered findings and applied scoring rules.
+5. PF-5 (`csops`) and the write-probe/`fork()` checks from the research document are **omitted** (see `docs/COMPLIANCE.md` for the exact reasoning).
+
+## 6. Regenerating the Xcode project
+
+`project.pbxproj` is generated by `tools/gen_pbxproj.py` (auto-discovers sources, deterministic IDs, cross-reference-validated). If you add/remove files and prefer regenerating over editing in Xcode, run: `python3 tools/gen_pbxproj.py`. Editing the project inside Xcode also works — the generated file is a standard format.
+
+## 7. Regenerating the app icon
+
+`tools/gen_icon.py` renders the 1024×1024 icon (dark gradient + magnifier glyph matching the reference page's icon block) into `App/Assets.xcassets/AppIcon.appiconset/`.

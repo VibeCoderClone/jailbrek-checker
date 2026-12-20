@@ -1,0 +1,484 @@
+//
+//  Components.swift
+//  JailbreakChecker
+//
+//  Reusable SwiftUI pieces ported from the reference page: top bar,
+//  status pill, scan card (hint / step list / log box), progress bar,
+//  and the big scan button.
+//
+
+import SwiftUI
+
+// MARK: - Top bar
+
+struct TopBarView: View {
+    let onGear: () -> Void
+
+    var body: some View {
+        HStack {
+            HStack(spacing: 13) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(LinearGradient(colors: [Color(hex: 0x1B202B),
+                                                      Color(hex: 0x0C0F16)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+                        )
+                        .shadow(color: .black.opacity(0.8), radius: 11, y: 8)
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(Color(hex: 0xE9EDF5))
+                }
+                .frame(width: AppTheme.appIconSize, height: AppTheme.appIconSize)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Jailbreak Checker")
+                        .font(.system(size: 17, weight: .semibold))
+                        .tracking(-0.2)
+                        .foregroundColor(AppTheme.textPrimary)
+                    Text("device security scan")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppTheme.textMuted)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: onGear) {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(Color(hex: 0xC6CCDA))
+                    .frame(width: 40, height: 40)
+                    .background(
+                        Circle()
+                            .fill(Color.white.opacity(0.07))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                    )
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel("Options")
+        }
+    }
+}
+
+// MARK: - Status row
+
+struct StatusRowView: View {
+    let text: String
+    let kind: AppTheme.StatusColorKind
+    let isRunning: Bool
+    let reduceMotion: Bool
+    let onTap: (() -> Void)?
+
+    var body: some View {
+        Group {
+            if let onTap {
+                Button(action: onTap) { content }
+                    .buttonStyle(PressableButtonStyle())
+            } else {
+                content
+            }
+        }
+    }
+
+    private var content: some View {
+        HStack(spacing: 10) {
+            DotView(kind: kind,
+                    isRunning: isRunning && !reduceMotion)
+            Text(text)
+                .font(.system(size: 17, weight: .semibold))
+                .tracking(-0.1)
+                .foregroundColor(AppTheme.textPrimary)
+            if onTap != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AppTheme.textMuted)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Status dot: idle gray, pulsing orange while scanning, glowing state
+/// color on completion (reference `.dot` styles).
+struct DotView: View {
+    let kind: AppTheme.StatusColorKind
+    let isRunning: Bool
+
+    @State private var pulsing = false
+
+    var body: some View {
+        ZStack {
+            if isRunning {
+                // Expanding ring pulse (reference `@keyframes pulse`).
+                Circle()
+                    .stroke(AppTheme.stateRunning.opacity(0.45), lineWidth: 2)
+                    .scaleEffect(pulsing ? 2.0 : 1.0)
+                    .opacity(pulsing ? 0 : 1)
+            }
+            Circle()
+                .fill(kind.color)
+                .frame(width: 10, height: 10)
+                .shadow(color: glowColor, radius: glowColor == .clear ? 0 : 5)
+        }
+        .frame(width: 12, height: 12)
+        .onAppear { pulsing = false }
+        .onChange(of: isRunning) { running in
+            if running {
+                pulsing = false
+                withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) {
+                    pulsing = true
+                }
+            } else {
+                withAnimation(.linear(duration: 0.1)) { pulsing = false }
+            }
+        }
+    }
+
+    private var glowColor: Color {
+        switch kind {
+        case .neutral, .running: return .clear
+        case .ok: return AppTheme.stateOk.opacity(0.55)
+        case .warn: return AppTheme.stateWarn.opacity(0.55)
+        case .elevated: return AppTheme.stateElevated.opacity(0.55)
+        case .bad: return AppTheme.stateBad.opacity(0.55)
+        }
+    }
+}
+
+// MARK: - Scan card
+
+struct ScanCardView: View {
+    let steps: [StepDisplay]
+    let logs: [LogEntry]
+    let showSteps: Bool
+    let showLogs: Bool
+    let phase: ScanEngine.Phase
+    let isSimulatorHint: Bool
+    let maxHeight: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if showSteps {
+                StepListView(steps: steps, maxHeight: maxHeight)
+                if showLogs {
+                    LogBoxView(entries: logs)
+                        .padding(.init(top: 4, leading: 12, bottom: 12, trailing: 12))
+                }
+            } else {
+                HintRowView(isSimulatorHint: isSimulatorHint)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.cardRadius)
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppTheme.cardRadius)
+                        .fill(AppTheme.cardSurface)
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.cardRadius)
+                .strokeBorder(AppTheme.cardBorder, lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.65), radius: 25, y: 18)
+    }
+}
+
+struct HintRowView: View {
+    let isSimulatorHint: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: "shield.lefthalf.filled")
+                .font(.system(size: 17))
+                .foregroundColor(Color(hex: 0x6E7A8C))
+                .padding(.top, 1)
+            Text(isSimulatorHint
+                 ? "This is the iOS Simulator: hardware-only probes are gated off here (§5.8), so most steps will report unavailable. Run on a physical device for a meaningful scan."
+                 : "Run a scan to check this device for jailbreak signatures. Every probe is read-only — nothing on this device is installed, modified, or sent anywhere.")
+                .font(.system(size: 13))
+                .lineSpacing(3)
+                .foregroundColor(AppTheme.textBody)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.init(top: 16, leading: 18, bottom: 16, trailing: 18))
+    }
+}
+
+struct StepListView: View {
+    let steps: [StepDisplay]
+    let maxHeight: CGFloat
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    StepRowView(step: step)
+                        .overlay(alignment: .bottom) {
+                            if index < steps.count - 1 {
+                                Rectangle()
+                                    .fill(AppTheme.divider)
+                                    .frame(height: 1)
+                                    .padding(.leading, 60)
+                            }
+                        }
+                }
+            }
+        }
+        .frame(maxHeight: maxHeight)
+        .scrollIndicators(.hidden)
+    }
+}
+
+struct StepRowView: View {
+    let step: StepDisplay
+
+    var body: some View {
+        HStack(spacing: 13) {
+            StepIconView(state: step.state)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(step.title)
+                    .font(labelFont)
+                    .foregroundColor(labelColor)
+                if let note = step.note, step.state == .unavailable || step.state == .inconclusive || step.state == .error {
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundColor(AppTheme.textMuted)
+                        .lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.init(top: 12, leading: 16, bottom: 12, trailing: 16))
+        .transition(.opacity.combined(with: .offset(y: 5)))
+    }
+}
+
+extension StepRowView {
+    /// Running and detected rows get medium weight, matching the
+    /// reference `.step.run` / `.step.fail` label classes.
+    var labelFont: Font {
+        switch step.state {
+        case .running, .indicators:
+            return .system(size: 14, weight: .medium)
+        default:
+            return .system(size: 14)
+        }
+    }
+
+    var labelColor: Color {
+        switch step.state {
+        case .pending: return AppTheme.textStepIdle
+        case .running: return AppTheme.textPrimary
+        case .done: return AppTheme.textStepDone
+        case .indicators: return Color(hex: 0xFF8A80)
+        case .inconclusive: return AppTheme.textStepIdle
+        case .unavailable, .error: return Color(hex: 0x7A8394)
+        }
+    }
+}
+
+/// Step icons: pending ring, running spinner, done check, fail cross,
+/// amber warning, gray minus — matching the reference icon states.
+struct StepIconView: View {
+    let state: StepState
+
+    @State private var spinning = false
+
+    var body: some View {
+        ZStack {
+            switch state {
+            case .pending:
+                Circle()
+                    .stroke(Color(hex: 0x7A8394).opacity(0.5), lineWidth: 1.7)
+                    .frame(width: 22, height: 22)
+            case .running:
+                Circle()
+                    .trim(from: 0, to: 0.7)
+                    .stroke(AppTheme.stateRunningIcon,
+                            style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                    .frame(width: 20, height: 20)
+                    .rotationEffect(.degrees(spinning ? 360 : 0))
+                    .onAppear {
+                        withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
+                            spinning = true
+                        }
+                    }
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 21))
+                    .foregroundColor(AppTheme.stateOk)
+            case .indicators:
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 21))
+                    .foregroundColor(AppTheme.stateBad)
+            case .inconclusive:
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 21))
+                    .foregroundColor(AppTheme.stateElevated)
+            case .unavailable, .error:
+                Image(systemName: "minus.circle")
+                    .font(.system(size: 21))
+                    .foregroundColor(Color(hex: 0x7A8394))
+            }
+        }
+        .frame(width: 22, height: 22)
+        .animation(.easeOut(duration: 0.3), value: state)
+    }
+}
+
+// MARK: - Log box
+
+struct LogBoxView: View {
+    let entries: [LogEntry]
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(entries) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            Text(String(format: "[%5.1fs]", entry.time))
+                                .foregroundColor(AppTheme.textLogTimestamp)
+                            Text(entry.text)
+                                .foregroundColor(color(for: entry.level))
+                        }
+                        .font(.system(size: 11, weight: .regular, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id(entry.id)
+                    }
+                }
+                .padding(.init(top: 10, leading: 12, bottom: 10, trailing: 12))
+            }
+            .onChange(of: entries.count) { _ in
+                if let last = entries.last {
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(AppTheme.logSurface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(AppTheme.logBorder, lineWidth: 1)
+        )
+        // Reference page fades the top edge of the log box.
+        .mask(
+            LinearGradient(colors: [.clear, .black],
+                           startPoint: .top, endPoint: .init(x: 0.5, y: 0.16))
+        )
+        .frame(maxHeight: 132)
+        .scrollIndicators(.hidden)
+    }
+
+    private func color(for level: LogLevel) -> Color {
+        switch level {
+        case .info: return AppTheme.textLogMessage
+        case .verbose: return AppTheme.textLogVerbose
+        case .ok: return AppTheme.textLogOk
+        case .bad: return AppTheme.textLogBad
+        }
+    }
+}
+
+// MARK: - Progress
+
+struct ProgressSectionView: View {
+    let progress: Double
+    let currentStep: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(AppTheme.progressTrack)
+                        .frame(height: 4)
+                    Capsule()
+                        .fill(LinearGradient(colors: [AppTheme.progressFillTop,
+                                                      AppTheme.progressFillBottom],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(4, geo.size.width * progress), height: 4)
+                        .shadow(color: AppTheme.progressFillTop.opacity(0.6), radius: 6)
+                }
+            }
+            .frame(height: 4)
+            .animation(.linear(duration: 0.18), value: progress)
+
+            HStack {
+                Text(currentStep)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 12)
+                Text("\(Int((progress * 100).rounded()))%")
+            }
+            .font(.system(size: 11.5))
+            .foregroundColor(Color(hex: 0x8E96A6))
+            .padding(.top, 7)
+        }
+    }
+}
+
+// MARK: - Big button
+
+struct ScanButtonView: View {
+    let mode: AppTheme.ButtonMode
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                switch mode {
+                case .start:
+                    Image(systemName: "magnifyingglass")
+                    Text("Start Scan")
+                case .cancel:
+                    Image(systemName: "stop.fill")
+                    Text("Cancel")
+                case .again:
+                    Image(systemName: "arrow.clockwise")
+                    Text("Check Again")
+                }
+            }
+            .font(.system(size: 17, weight: .semibold))
+            .tracking(-0.1)
+            .foregroundColor(.white)
+            .imageScale(.medium)
+            .frame(maxWidth: .infinity)
+            .frame(height: AppTheme.buttonHeight)
+            .background(
+                RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
+                    .fill(isCancel
+                          ? LinearGradient(colors: [AppTheme.cancelButtonTop,
+                                                    AppTheme.cancelButtonBottom],
+                                           startPoint: .top, endPoint: .bottom)
+                          : LinearGradient(colors: [AppTheme.buttonGradientTop,
+                                                    AppTheme.buttonGradientBottom],
+                                           startPoint: .top, endPoint: .bottom))
+            )
+            .shadow(color: isCancel ? .clear : AppTheme.buttonGradientBottom.opacity(0.55),
+                    radius: 14, y: 12)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .animation(.easeOut(duration: 0.15), value: mode)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var isCancel: Bool { mode == .cancel }
+
+    private var accessibilityText: String {
+        switch mode {
+        case .start: return "Start scan"
+        case .cancel: return "Cancel scan"
+        case .again: return "Scan again"
+        }
+    }
+}
