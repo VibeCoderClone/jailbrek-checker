@@ -274,8 +274,10 @@ final class FogRenderer {
         let w = CGFloat(canvas.width), h = CGFloat(canvas.height)
 
         // Base fill: #04060b.
-        canvas.setFillColor(CGColor(colorSpace: colorSpace,
-                                    components: [0.0157, 0.0235, 0.0431, 1]))
+        if let baseColor = CGColor(colorSpace: colorSpace,
+                                   components: [0.0157, 0.0235, 0.0431, 1]) {
+            canvas.setFillColor(baseColor)
+        }
         canvas.setBlendMode(.normal)
         canvas.fill(CGRect(x: 0, y: 0, width: w, height: h))
 
@@ -302,8 +304,8 @@ final class FogRenderer {
 
         // Radial highlight (rgba(122,150,220,0.10) → transparent).
         let highlight = CGGradient(colorSpace: colorSpace,
-                                   colorComponents: [122 / 255, 150 / 255, 220 / 255, 0.10,
-                                                     122 / 255, 150 / 255, 220 / 255, 0.0],
+                                   colorComponents: [122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.10,
+                                                     122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.0],
                                    locations: [0, 1], count: 2)
         if let highlight {
             canvas.drawRadialGradient(highlight,

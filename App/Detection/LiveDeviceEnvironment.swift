@@ -62,7 +62,7 @@ final class LiveDeviceEnvironment: DeviceEnvironment {
         // Informational only in this build: scoring PF-7 requires the
         // server-side verification component, which this offline app
         // intentionally does not ship (see AppIntegrityModule).
-        appAttestSupported = DCAppAttestService.current.isSupported
+        appAttestSupported = DCAppAttestService.shared.isSupported
     }
 
     // MARK: Filesystem surfaces
@@ -180,7 +180,7 @@ final class LiveDeviceEnvironment: DeviceEnvironment {
                     .assumingMemoryBound(to: CChar.self))
             }
             if mountPath == "/" {
-                return (entry.f_flags & MNT_RDONLY) == 0
+                return (entry.f_flags & UInt32(MNT_RDONLY)) == 0
             }
         }
         return nil

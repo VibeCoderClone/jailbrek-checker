@@ -149,12 +149,13 @@ final class ScanEngine: ObservableObject {
         if options.deepScan {
             plan.append(ExtendedOverlayModule())
         }
-        plan.append(contentsOf: [
+        let coreModules: [any DetectionModule] = [
             MountIntegrityModule(),
             SchemeHandlerModule(),
             LoadedImageModule(),
             TripwireModule(),
-        ])
+        ]
+        plan.append(contentsOf: coreModules)
         if options.deepScan {
             plan.append(TripwireRecheckModule())
         }
