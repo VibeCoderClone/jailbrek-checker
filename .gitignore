@@ -1,4 +1,5 @@
 *.zip
+*.patch
 
 # verify-linux generates these from Core/ + Tests/ at run time
 tools/verify-linux/.build/
