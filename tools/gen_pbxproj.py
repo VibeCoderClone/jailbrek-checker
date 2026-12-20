@@ -141,6 +141,7 @@ def emit_group(name, node, gid, parent_key):
     for f in sorted(node.get("__files__", [])):
         lines.append(f'\t\t\t\t{UID[("fileref", f)]} /* {os.path.basename(f)} */,')
     lines.append("\t\t\t);")
+    lines.append(f'\t\t\tpath = "{name}";')
     lines.append(f'\t\t\tsourceTree = "<group>";')
     lines.append("\t\t};")
     GROUP_BLOCKS.append("\n".join(lines))
@@ -150,7 +151,7 @@ def build_tree(paths):
     tree = {}
     for path in paths:
         node = tree
-        for part in path.split("/")[:-1]:
+        for part in path.split("/")[1:-1]:
             node = node.setdefault(part, {})
         node.setdefault("__files__", []).append(path)
     return tree
