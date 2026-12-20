@@ -2,13 +2,15 @@
 """Generate JailbreakChecker.xcodeproj/project.pbxproj.
 
 Explicit (non-synchronized) project format, objectVersion 56, which
-opens cleanly in Xcode 15/16/26. Two targets:
-  - JailbreakChecker (iOS app, deployment target 16.0)
+opens cleanly in Xcode 15/16/26. Three targets:
+  - JailbreakChecker (SwiftUI app, deployment target 16.0)
+  - JailbreakCheckerUIKit (legacy UIKit app, deployment target 13.0;
+    compiles Core/ + Engine/ + Detection/ + App/UIKit/ — no SwiftUI)
   - JailbreakCheckerTests (hosted unit test bundle)
 
 File lists are auto-discovered from the source tree so the project can
 never drift from the files on disk. Re-run after adding/removing files:
-  python3 scripts/gen_pbxproj.py
+  python3 tools/gen_pbxproj.py
 """
 import os
 
@@ -58,8 +60,20 @@ def filetype(path: str) -> str:
     return "sourcecode.swift"
 
 
-APP_SOURCES, APP_ASSETS, CORE_SOURCES, TEST_SOURCES = discover()
-ALL_FILES = sorted(set(APP_SOURCES + APP_ASSETS + CORE_SOURCES + TEST_SOURCES
+APP_SOURCES_ALL, APP_ASSETS, CORE_SOURCES, TEST_SOURCES = discover()
+
+# SwiftUI app target: everything under App/ except the legacy UIKit
+# interface (App/UIKit/ carries its own @main entry point, which would
+# collide with the SwiftUI @main).
+APP_SOURCES = [f for f in APP_SOURCES_ALL
+               if not f.startswith("App/UIKit/")]
+# Legacy UIKit target: its own interface layer plus the shared engine
+# and platform bindings. No SwiftUI-dependent file is compiled here.
+UIKIT_APP_SOURCES = [f for f in APP_SOURCES_ALL
+                     if f.startswith(("App/Engine/", "App/Detection/", "App/UIKit/"))]
+UIKIT_SOURCES = sorted(set(CORE_SOURCES + UIKIT_APP_SOURCES))
+
+ALL_FILES = sorted(set(APP_SOURCES_ALL + APP_ASSETS + CORE_SOURCES + TEST_SOURCES
                        + ["Support/Info.plist"]))
 
 for f in ALL_FILES:
@@ -69,6 +83,10 @@ UID = {}
 for f in ALL_FILES:
     UID[("fileref", f)] = uuidify("fileref:" + f)
     UID[("buildfile", f)] = uuidify("buildfile:" + f)
+    # Shared sources compile into two targets: each needs its own
+    # PBXBuildFile object (a build file belongs to one phase).
+    UID[("uikit_buildfile", f)] = uuidify("uikit-buildfile:" + f)
+    UID[("uikit_res_buildfile", f)] = uuidify("uikit-res-buildfile:" + f)
 UID["project"] = uuidify("pbxproject")
 UID["main_group"] = uuidify("maingroup")
 UID["products_group"] = uuidify("products")
@@ -78,20 +96,26 @@ UID["tests_group"] = uuidify("group:Tests")
 UID["support_group"] = uuidify("group:Support")
 UID["app_fileref"] = uuidify("product:app")
 UID["tests_fileref"] = uuidify("product:tests")
+UID["uikit_fileref"] = uuidify("product:uikit")
 UID["app_target"] = uuidify("target:app")
 UID["tests_target"] = uuidify("target:tests")
+UID["uikit_target"] = uuidify("target:uikit")
 UID["app_sources_phase"] = uuidify("phase:sources:app")
 UID["app_frameworks_phase"] = uuidify("phase:frameworks:app")
 UID["app_resources_phase"] = uuidify("phase:resources:app")
 UID["tests_sources_phase"] = uuidify("phase:sources:tests")
 UID["tests_frameworks_phase"] = uuidify("phase:frameworks:tests")
+UID["uikit_sources_phase"] = uuidify("phase:sources:uikit")
+UID["uikit_frameworks_phase"] = uuidify("phase:frameworks:uikit")
+UID["uikit_resources_phase"] = uuidify("phase:resources:uikit")
 UID["proxy"] = uuidify("containerproxy")
 UID["dependency"] = uuidify("targetdependency")
 UID["proj_config_list"] = uuidify("configlist:project")
 UID["app_config_list"] = uuidify("configlist:app")
 UID["tests_config_list"] = uuidify("configlist:tests")
+UID["uikit_config_list"] = uuidify("configlist:uikit")
 for cfg in ("proj-debug", "proj-release", "app-debug", "app-release",
-            "tests-debug", "tests-release"):
+            "tests-debug", "tests-release", "uikit-debug", "uikit-release"):
     UID[("config", cfg)] = uuidify("config:" + cfg)
 
 L = []
@@ -113,6 +137,12 @@ for f in APP_ASSETS:
 for f in TEST_SOURCES:
     L.append(f'\t\t{UID[("buildfile", f)]} /* {os.path.basename(f)} in Sources */ '
              f'= {{isa = PBXBuildFile; fileRef = {UID[("fileref", f)]} /* {os.path.basename(f)} */; }};')
+for f in UIKIT_SOURCES:
+    L.append(f'\t\t{UID[("uikit_buildfile", f)]} /* {os.path.basename(f)} in Sources */ '
+             f'= {{isa = PBXBuildFile; fileRef = {UID[("fileref", f)]} /* {os.path.basename(f)} */; }};')
+for f in APP_ASSETS:
+    L.append(f'\t\t{UID[("uikit_res_buildfile", f)]} /* {os.path.basename(f)} in Resources */ '
+             f'= {{isa = PBXBuildFile; fileRef = {UID[("fileref", f)]} /* {os.path.basename(f)} */; }};')
 L.append("/* End PBXBuildFile section */")
 L.append("")
 
@@ -120,6 +150,7 @@ L.append("")
 L.append("/* Begin PBXFileReference section */")
 L.append(f'\t\t{UID["app_fileref"]} /* JailbreakChecker.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JailbreakChecker.app; sourceTree = BUILT_PRODUCTS_DIR; }};')
 L.append(f'\t\t{UID["tests_fileref"]} /* JailbreakCheckerTests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JailbreakCheckerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};')
+L.append(f'\t\t{UID["uikit_fileref"]} /* JailbreakCheckerUIKit.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JailbreakCheckerUIKit.app; sourceTree = BUILT_PRODUCTS_DIR; }};')
 for f in ALL_FILES:
     name = os.path.basename(f)
     L.append(f'\t\t{UID[("fileref", f)]} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {filetype(f)}; path = "{name}"; sourceTree = "<group>"; }};')
@@ -166,7 +197,7 @@ def top_children(tree, base_key):
     return kids
 
 
-app_tree = build_tree(APP_SOURCES + APP_ASSETS)
+app_tree = build_tree(APP_SOURCES_ALL + APP_ASSETS)
 core_tree = build_tree(CORE_SOURCES)
 tests_tree = build_tree(TEST_SOURCES)
 for key, tree in (("App", app_tree), ("Core", core_tree), ("Tests", tests_tree)):
@@ -190,6 +221,7 @@ L.append("\t\t\tisa = PBXGroup;")
 L.append("\t\t\tchildren = (")
 L.append(f'\t\t\t\t{UID["app_fileref"]} /* JailbreakChecker.app */,')
 L.append(f'\t\t\t\t{UID["tests_fileref"]} /* JailbreakCheckerTests.xctest */,')
+L.append(f'\t\t\t\t{UID["uikit_fileref"]} /* JailbreakCheckerUIKit.app */,')
 L.append("\t\t\t);")
 L.append("\t\t\tname = Products;")
 L.append("\t\t\tsourceTree = \"<group>\";")
@@ -249,6 +281,22 @@ L.append("\t\t\tproductName = JailbreakChecker;")
 L.append(f'\t\t\tproductReference = {UID["app_fileref"]} /* JailbreakChecker.app */;')
 L.append('\t\t\tproductType = "com.apple.product-type.application";')
 L.append("\t\t};")
+L.append(f'\t\t{UID["uikit_target"]} /* JailbreakCheckerUIKit */ = {{')
+L.append("\t\t\tisa = PBXNativeTarget;")
+L.append(f'\t\t\tbuildConfigurationList = {UID["uikit_config_list"]} /* Build configuration list for PBXNativeTarget "JailbreakCheckerUIKit" */;')
+L.append("\t\t\tbuildPhases = (")
+L.append(f'\t\t\t\t{UID["uikit_sources_phase"]} /* Sources */,')
+L.append(f'\t\t\t\t{UID["uikit_frameworks_phase"]} /* Frameworks */,')
+L.append(f'\t\t\t\t{UID["uikit_resources_phase"]} /* Resources */,')
+L.append("\t\t\t);")
+L.append("\t\t\tbuildRules = ();")
+L.append("\t\t\tdependencies = ();")
+L.append("\t\t\tname = JailbreakCheckerUIKit;")
+L.append("\t\t\tpackageProductDependencies = ();")
+L.append("\t\t\tproductName = JailbreakCheckerUIKit;")
+L.append(f'\t\t\tproductReference = {UID["uikit_fileref"]} /* JailbreakCheckerUIKit.app */;')
+L.append('\t\t\tproductType = "com.apple.product-type.application";')
+L.append("\t\t};")
 L.append(f'\t\t{UID["tests_target"]} /* JailbreakCheckerTests */ = {{')
 L.append("\t\t\tisa = PBXNativeTarget;")
 L.append(f'\t\t\tbuildConfigurationList = {UID["tests_config_list"]} /* Build configuration list for PBXNativeTarget "JailbreakCheckerTests" */;')
@@ -285,6 +333,9 @@ L.append(f'\t\t\t\t\t{UID["tests_target"]} = {{')
 L.append("\t\t\t\t\t\tCreatedOnToolsVersion = 16.0;")
 L.append("\t\t\t\t\t\tTestTargetID = " + UID["app_target"] + ";")
 L.append("\t\t\t\t\t};")
+L.append(f'\t\t\t\t\t{UID["uikit_target"]} = {{')
+L.append("\t\t\t\t\t\tCreatedOnToolsVersion = 16.0;")
+L.append("\t\t\t\t\t};")
 L.append("\t\t\t\t};")
 L.append("\t\t\t};")
 L.append(f'\t\t\tbuildConfigurationList = {UID["proj_config_list"]} /* Build configuration list for PBXProject "JailbreakChecker" */;')
@@ -301,6 +352,7 @@ L.append('\t\t\tprojectRoot = "";')
 L.append("\t\t\ttargets = (")
 L.append(f'\t\t\t\t{UID["app_target"]} /* JailbreakChecker */,')
 L.append(f'\t\t\t\t{UID["tests_target"]} /* JailbreakCheckerTests */,')
+L.append(f'\t\t\t\t{UID["uikit_target"]} /* JailbreakCheckerUIKit */,')
 L.append("\t\t\t);")
 L.append("\t\t};")
 L.append("/* End PBXProject section */")
@@ -346,10 +398,20 @@ for f in TEST_SOURCES:
 L.append("\t\t\t);")
 L.append("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 L.append("\t\t};")
+L.append(f'\t\t{UID["uikit_sources_phase"]} /* Sources */ = {{')
+L.append("\t\t\tisa = PBXSourcesBuildPhase;")
+L.append("\t\t\tbuildActionMask = 2147483647;")
+L.append("\t\t\tfiles = (")
+for f in UIKIT_SOURCES:
+    L.append(f'\t\t\t\t{UID[("uikit_buildfile", f)]} /* {os.path.basename(f)} in Sources */,')
+L.append("\t\t\t);")
+L.append("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+L.append("\t\t};")
 L.append("/* End PBXSourcesBuildPhase section */")
 L.append("")
 L.append("/* Begin PBXFrameworksBuildPhase section */")
-for uid in (UID["app_frameworks_phase"], UID["tests_frameworks_phase"]):
+for uid in (UID["app_frameworks_phase"], UID["tests_frameworks_phase"],
+            UID["uikit_frameworks_phase"]):
     L.append(f'\t\t{uid} /* Frameworks */ = {{')
     L.append("\t\t\tisa = PBXFrameworksBuildPhase;")
     L.append("\t\t\tbuildActionMask = 2147483647;")
@@ -365,6 +427,15 @@ L.append("\t\t\tbuildActionMask = 2147483647;")
 L.append("\t\t\tfiles = (")
 for f in APP_ASSETS:
     L.append(f'\t\t\t\t{UID[("buildfile", f)]} /* {os.path.basename(f)} in Resources */,')
+L.append("\t\t\t);")
+L.append("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
+L.append("\t\t};")
+L.append(f'\t\t{UID["uikit_resources_phase"]} /* Resources */ = {{')
+L.append("\t\t\tisa = PBXResourcesBuildPhase;")
+L.append("\t\t\tbuildActionMask = 2147483647;")
+L.append("\t\t\tfiles = (")
+for f in APP_ASSETS:
+    L.append(f'\t\t\t\t{UID[("uikit_res_buildfile", f)]} /* {os.path.basename(f)} in Resources */,')
 L.append("\t\t\t);")
 L.append("\t\t\trunOnlyForDeploymentPostprocessing = 0;")
 L.append("\t\t};")
@@ -448,6 +519,32 @@ tests_settings = """\t\t\t\tBUNDLE_LOADER = "$(TEST_HOST)";
 \t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";
 \t\t\t\tTEST_HOST = "$(BUILT_PRODUCTS_DIR)/JailbreakChecker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JailbreakChecker";"""
 
+# Legacy UIKit target: deployment target 13.0 (the Swift Concurrency
+# back-deployment floor). No scene manifest — classic UIApplicationDelegate
+# lifecycle. Shares Support/Info.plist for LSApplicationQueriesSchemes.
+uikit_settings = """\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+\t\t\t\tASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tDEVELOPMENT_TEAM = "";
+\t\t\t\tGENERATE_INFOPLIST_FILE = YES;
+\t\t\t\tINFOPLIST_FILE = Support/Info.plist;
+\t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = "Jailbreak Checker";
+\t\t\t\tINFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+\t\t\t\tINFOPLIST_KEY_UILaunchScreen_Generation = YES;
+\t\t\t\tINFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+\t\t\t\tINFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 13.0;
+\t\t\t\tLD_RUNPATH_SEARCH_PATHS = (
+\t\t\t\t\t"$(inherited)",
+\t\t\t\t\t"@executable_path/Frameworks",
+\t\t\t\t);
+\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.vibecoderclone.jailbrek-detector.uikit;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
+\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";"""
+
 L.append("/* Begin XCBuildConfiguration section */")
 for cfg, common in (("proj-debug", proj_common_debug), ("proj-release", proj_common_release)):
     name = "Debug" if cfg.endswith("debug") else "Release"
@@ -476,6 +573,15 @@ for cfg, settings in (("tests-debug", tests_settings), ("tests-release", tests_s
     L.append("\t\t\t};")
     L.append(f'\t\t\tname = {name};')
     L.append("\t\t};")
+for cfg, settings in (("uikit-debug", uikit_settings), ("uikit-release", uikit_settings)):
+    name = "Debug" if cfg.endswith("debug") else "Release"
+    L.append(f'\t\t{UID[("config", cfg)]} /* {name} */ = {{')
+    L.append("\t\t\tisa = XCBuildConfiguration;")
+    L.append("\t\t\tbuildSettings = {")
+    L.append(settings)
+    L.append("\t\t\t};")
+    L.append(f'\t\t\tname = {name};')
+    L.append("\t\t};")
 L.append("/* End XCBuildConfiguration section */")
 L.append("")
 
@@ -485,6 +591,7 @@ for uid, nm, cl, is_proj in (
     (UID["proj_config_list"], "JailbreakChecker", ("proj-debug", "proj-release"), True),
     (UID["app_config_list"], "JailbreakChecker", ("app-debug", "app-release"), False),
     (UID["tests_config_list"], "JailbreakCheckerTests", ("tests-debug", "tests-release"), False),
+    (UID["uikit_config_list"], "JailbreakCheckerUIKit", ("uikit-debug", "uikit-release"), False),
 ):
     comment = (f'Build configuration list for PBXProject "{nm}"' if is_proj
                else f'Build configuration list for PBXNativeTarget "{nm}"')
@@ -512,3 +619,6 @@ with open(OUT, "w") as fh:
 print(f"pbxproj written: {OUT}")
 print(f"app sources: {len(APP_SOURCES)}  core sources: {len(CORE_SOURCES)}  "
       f"tests: {len(TEST_SOURCES)}  assets: {len(APP_ASSETS)}")
+print(f"uikit target sources: {len(UIKIT_SOURCES)} "
+      f"(core {len(CORE_SOURCES)} + shared {len(UIKIT_APP_SOURCES) - sum(1 for f in UIKIT_APP_SOURCES if f.startswith('App/UIKit/'))} "
+      f"+ ui {sum(1 for f in UIKIT_APP_SOURCES if f.startswith('App/UIKit/'))})")

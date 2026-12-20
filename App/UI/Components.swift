@@ -16,32 +16,17 @@ struct TopBarView: View {
 
     var body: some View {
         HStack {
-            HStack(spacing: 13) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(LinearGradient(colors: [Color(hex: 0x1B202B),
-                                                      Color(hex: 0x0C0F16)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-                        )
-                        .shadow(color: .black.opacity(0.8), radius: 11, y: 8)
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(Color(hex: 0xE9EDF5))
-                }
-                .frame(width: AppTheme.appIconSize, height: AppTheme.appIconSize)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Jailbreak Checker")
-                        .font(.system(size: 17, weight: .semibold))
-                        .tracking(-0.2)
-                        .foregroundColor(AppTheme.textPrimary)
-                    Text("device security scan")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppTheme.textMuted)
-                }
+            // The magnifying-glass icon badge that used to sit left of
+            // the title was removed by request — the top bar is now
+            // title + subtitle only.
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Jailbreak Checker")
+                    .font(.system(size: 17, weight: .semibold))
+                    .tracking(-0.2)
+                    .foregroundColor(AppTheme.textPrimary)
+                Text("device security scan")
+                    .font(.system(size: 12))
+                    .foregroundColor(AppTheme.textMuted)
             }
 
             Spacer(minLength: 8)
