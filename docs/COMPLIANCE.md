@@ -45,7 +45,7 @@ The app uses only documented public APIs; there are no private frameworks, no un
 
 ## 5. Simulator / deployment envelope
 
-- **SwiftUI target:** deployment target iOS 16.0; SwiftUI APIs used are all iOS 16.0-vintage or earlier (see ARCHITECTURE §7 for the risk list).
+- **SwiftUI target:** deployment target iOS 16.0; SwiftUI APIs used are all iOS 16.0-vintage or earlier, plus the iOS 26 Liquid Glass modifiers (`glassEffect` / `.glassProminent`) behind a double gate — `#if compiler(>=6.2)` (build-time: the symbol only exists in the iOS 26 SDK) and `#available(iOS 26.0, *)` (run-time) — with a translucent iOS 16 fallback, so older Xcode builds stay compilable and the shipped behavior is unchanged below iOS 26 (see ARCHITECTURE §7 for the risk list).
 - **UIKit target:** deployment target iOS 13.0 — the Swift Concurrency back-deployment floor — with the same detection core. The one iOS-14-only surface it touches (`DCAppAttestService`) is read behind an `@available(iOS 14.0, *)` gate and reports "unknown" below iOS 14.
 - Hardware-only probes (filesystem anchors, loaded images, tripwires, exception ports, mount flags) are gated off on the Simulator at the report's instruction (§5.8); the app says so in its hint card rather than pretending to scan.
 

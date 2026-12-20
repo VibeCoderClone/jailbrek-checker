@@ -60,10 +60,16 @@ jobs:
                           print(x["udid"]); sys.exit()
           ')
           echo "Using simulator $DEST"
+          # Pin the arch: universal simulator runtimes make the same UDID
+          # match BOTH the arm64 and the x86_64 destination dicts, which
+          # xcodebuild reports as a "matches multiple destinations"
+          # warning and resolves by picking the first entry. arm64 is the
+          # only runnable slice on the arm64 macOS 15 runners, so pinning
+          # it makes the destination unique and the selection explicit.
           xcodebuild test \
             -project "$PROJECT" \
             -scheme JailbreakCheckerTests \
-            -destination "platform=iOS Simulator,id=$DEST" \
+            -destination "platform=iOS Simulator,id=$DEST,arch=arm64" \
             CODE_SIGNING_ALLOWED=NO \
             | tee test.log | tail -n 40
 

@@ -99,11 +99,20 @@ public enum RiskScorer {
         //
         //    Positive-calibrated groups (prior ≥ 0.5) sum their logits.
         //    Weak groups (prior < 0.5) combine into a union probability
-        //    W = 1 − Π(1 − w_g) capped at the suspect boundary:
-        //    - Weak-only evidence scores W directly (0.15 / 0.28 / 0.39
-        //      for one/two/three independent Weak groups — capped 0.50).
-        //    - Mixed evidence takes max(logit(W), 0): zero negative
-        //      power (§5.4 PF-6) — Weak corroboration never subtracts.
+        //    W = 1 − Π(1 − w_g):
+        //    - Weak-only evidence scores W directly, clamped to the
+        //      suspect boundary (0.15 / 0.28 / 0.39 for one/two/three
+        //      independent Weak groups — capped 0.50).
+        //    - Mixed evidence takes max(logit(W), 0) over the UNCLAMPED
+        //      union: zero negative power (§5.4 PF-6) — Weak
+        //      corroboration never subtracts, and per the documented
+        //      resolution b it genuinely lifts once ≥ 5 independent Weak
+        //      groups push W past 0.50. (Clamping W to suspectCap here
+        //      too flattened the contribution to a constant zero and
+        //      turned the "union lifts" rule below into dead code — the
+        //      false-negative bug this branch fixes.) The independence
+        //      gate still caps the final score, so the lift can never
+        //      push a single-group verdict out of Suspect.
         let positivePriors = strongestPrior.values.filter { $0 >= 0.5 }
         let weakPriors = strongestPrior.values.filter { $0 < 0.5 }
         let positiveLogits = positivePriors.map { logit($0) }
@@ -122,7 +131,15 @@ public enum RiskScorer {
             var weakContribution = 0.0
             if !weakPriors.isEmpty {
                 let union = weakPriors.reduce(1.0) { $0 * (1 - $1) }
-                weakContribution = max(logit(min(1 - union, suspectCap)), 0)
+                // Unclamped union: logit(W) is negative while W < 0.50
+                // (floored to 0 below) and positive once enough Weak
+                // groups push W past 0.50. The suspectCap clamp that
+                // caps the Weak-ONLY branch has no place here: applied
+                // to the mixed case it made logit(min(W, 0.50)) ≤ 0
+                // always, so weak corroboration could never lift a
+                // positive score — contradicting the header comment and
+                // ARCHITECTURE §3.
+                weakContribution = max(logit(1 - union), 0)
             }
             combined = positiveLogits.reduce(0.0, +) + weakContribution
             if weakContribution > 0 {

@@ -63,7 +63,7 @@ JailbreakChecker/
 │   ├── SignalCatalog.swift            # paths, schemes, tripwire targets, priors
 │   ├── DeviceEnvironment.swift        # probe-facing OS abstraction
 │   ├── DetectionModule.swift          # module contract + outcome types
-│   └── Probes/                        # the ten probe modules (pure logic)
+│   └── Probes/                        # the eleven probe modules (pure logic)
 ├── Support/Info.plist                 # custom keys (LSApplicationQueriesSchemes)
 ├── Tests/                             # unit tests (run in Xcode and on Linux)
 ├── docs/
@@ -76,7 +76,7 @@ JailbreakChecker/
 
 ## 3. Build & run
 
-Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0 for the SwiftUI target, iOS 13.0 for the UIKit target), a free Apple ID for device deployment.
+Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0 for the SwiftUI target, iOS 13.0 for the UIKit target), a free Apple ID for device deployment. The iOS 26 Liquid Glass surfaces (`glassEffect` / `.glassProminent`) additionally require the iOS 26 SDK (Xcode 26+); the calls are gated behind `#if compiler(>=6.2)` + `#available(iOS 26.0, *)`, so older Xcode versions build the translucent fallback automatically instead of failing to compile.
 
 1. Open `JailbreakChecker.xcodeproj` in Xcode.
 2. Select a scheme:
@@ -85,7 +85,7 @@ Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0 for the SwiftUI tar
 3. Set your signing team: *Signing & Capabilities → Team*, and change `PRODUCT_BUNDLE_IDENTIFIER` (`com.vibecoderclone.jailbrek-detector`, or `…-detector.uikit` for the legacy target) to an identifier under a bundle-ID you control (required for App Store/TestFlight distribution).
 4. Run on a **physical device** for meaningful results (⌘R). The Simulator runs the UI but hardware-only probes report `unavailable` by design (research §5.8) — the hint card in the app says so.
 
-Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 47 tests cover the scorer's worked examples from the research document, every probe module against a mock environment (including the PF-8 exception-port probe), and the stock-device guarantee.
+Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 48 tests cover the scorer's worked examples from the research document, every probe module against a mock environment (including the PF-8 exception-port probe), and the stock-device guarantee.
 
 ## 4. Verification status — what was tested where
 
@@ -93,7 +93,7 @@ Be precise about the three states: *implemented*, *compiled*, *verified*.
 
 | Item | Status |
 |---|---|
-| Core detection logic (`Core/` + probes) | **Implemented, compiled, and verified**: type-checked and unit-tested with Swift 6.0.3 on Linux (`tools/verify-linux/sync-and-test.sh`) — **47/47 tests pass**, including the report's four worked scoring examples, the PF-8 exception-port probe, and the review fixes |
+| Core detection logic (`Core/` + probes) | **Implemented, compiled, and verified**: type-checked and unit-tested with Swift 6.0.3 on Linux (`tools/verify-linux/sync-and-test.sh`) — **48/48 tests pass**, including the report's four worked scoring examples, the PF-8 exception-port probe, and the review fixes |
 | All 35 Swift files | **Implemented, syntax-verified**: `swiftc -parse` clean on all 32 `App/`+`Core/` files with Swift 6.0.3 on Linux (re-verified after the PF-8 probe and the review fixes); Info.plist XML-validated. Note: Swift Concurrency is only back-deployable to iOS 13+ — devices on iOS 12 or older cannot run any build of this app |
 | Fog renderer noise math | **Implemented and verified**: the pure noise core (perm table, hash chain, fbm, fillLayer alpha pipeline) runs on Linux via `tools/fog_math_verify.swift` — all 8 statistical checks pass (re-run after the UIKit port; the fog renderer is shared by both targets) |
 | Generated `.xcodeproj` | **Implemented and cross-reference-validated** (129 objects, all IDs resolve, all fileRefs exist, per-target source lists checked); **not built by Xcode in this environment** — no macOS available here |

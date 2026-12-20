@@ -70,7 +70,7 @@ Ported from §6.2 with two additions:
 
 Every applied rule is returned in `CredenceVerdict.appliedRules` and rendered in the evidence sheet — the score is never a black box.
 
-Unit tests (`Tests/RiskScorerTests.swift`) reproduce the report's four worked examples plus these resolutions; 47/47 pass on Swift 6.0.3 (Linux) and run identically under Xcode's test target.
+Unit tests (`Tests/RiskScorerTests.swift`) reproduce the report's four worked examples plus these resolutions; 48/48 pass on Swift 6.0.3 (Linux) and run identically under Xcode's test target.
 
 **Known discrepancy with the report:** §6.2's prose computes "two Strong groups → sigmoid(2 × logit(0.60)) ≈ 0.60"; the true value is ≈ 0.693 (still Elevated). The tests assert the correct arithmetic.
 
@@ -118,7 +118,7 @@ All filesystem probes are `stat`/`readdir`-class (read-only). The tripwire reads
 
 These are implemented and parse-checked, but only a macOS/Xcode build (and ideally devices) can exercise them:
 
-1. **SwiftUI API surface** — all UI targets iOS 16.0; the riskiest APIs used are `presentationDetents`, `.tracking`, `scrollIndicators(.hidden)`, `persistentSystemOverlays`, `LinearGradient(colors:...)`, `Toggle.labelsHidden` — all documented iOS 16.0 APIs, but compile-time confirmation requires Xcode.
+1. **SwiftUI API surface** — all UI targets iOS 16.0; the riskiest APIs used are `presentationDetents`, `.tracking`, `scrollIndicators(.hidden)`, `persistentSystemOverlays`, `LinearGradient(colors:...)`, `Toggle.labelsHidden` — all documented iOS 16.0 APIs. The iOS 26 Liquid Glass modifiers (`glassEffect`, `.glassProminent`) are additionally gated behind `#if compiler(>=6.2)` (Xcode 26 ships the iOS 26 SDK) plus the runtime `#available(iOS 26.0, *)` check, with a translucent iOS 16 fallback: `#available` alone is NOT sufficient, because it is a runtime check — toolchains without the iOS 26 SDK cannot resolve the symbol at all, which is exactly what broke CI on the iOS 18.5 SDK. Compile-time confirmation requires Xcode.
 2. **UIKit API surface (legacy target)** — targets iOS 13.0; the riskiest pieces are `CALayerContentsGravity`, `UICubicTimingParameters`, `UIImage.applyingSymbolConfiguration` (iOS 13.0 APIs), plus SF Symbol fallback chains (`gearshape`→`gear`, `shield.lefthalf.filled`→`shield.fill`) for symbols that did not exist in SF Symbols 1. Custom medium-height sheet presentation (`MediumSheetPresentationController`) reproduces `.presentationDetents([.medium])`, which is iOS 15/16-only. Note the shared `LiveDeviceEnvironment` carries one iOS-14-only read (`DCAppAttestService`, gated — see item 6). Compile-time confirmation requires Xcode; build the `JailbreakCheckerUIKit` scheme.
 3. **`stat()` struct initializer and tuple-pointer dance in `rootFilesystemIsWritable()`** — standard Darwin/Swift interop patterns; verify on first build.
 4. **Fog renderer throughput** — ported buffer sizes keep per-frame work comparable to the reference page (low-res layers + capped 1.75× composite). If a slow device shows dropped frames, lower the composite scale cap in `FogRenderer.configure`.

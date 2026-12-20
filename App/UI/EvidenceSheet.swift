@@ -88,7 +88,7 @@ struct EvidenceSheet: View {
                 .foregroundColor(AppTheme.textBody)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Scan duration \(String(format: "%.1f", report.duration)) s · \(modeSummary)")
+            Text("Scan duration \(String(format: "%.1f", report.duration)) s · \(modeSummary(report))")
                 .font(.system(size: 11))
                 .foregroundColor(AppTheme.textFine)
         }
@@ -97,8 +97,12 @@ struct EvidenceSheet: View {
     }
 
     /// Scan-mode summary line: base mode plus any experimental checks
-    /// that joined the plan, e.g. "deep mode + tripwires".
-    private var modeSummary: String {
+    /// that joined the plan, e.g. "deep mode + tripwires". Takes the
+    /// report explicitly: as a computed property it referenced `report`
+    /// outside its scope (the identifier only exists inside
+    /// `content(_:)` and its parameterized helpers), which failed to
+    /// compile with "cannot find 'report' in scope".
+    private func modeSummary(_ report: ScanReport) -> String {
         var parts = [report.options.deepScan ? "deep mode" : "standard mode"]
         if report.options.tripwireChecks { parts.append("tripwires") }
         if report.options.exceptionPortChecks { parts.append("exception ports") }

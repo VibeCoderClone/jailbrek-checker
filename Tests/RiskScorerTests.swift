@@ -129,6 +129,39 @@ final class RiskScorerTests: XCTestCase {
                                     "correlation floor failed: weak evidence reduced the score")
     }
 
+    // Documented resolution (b), positive side: in mixed evidence the
+    // Weak union drives max(logit(W), 0) UNCLAMPED, so enough independent
+    // Weak groups genuinely lift a positive score ("zero unless ≥ 5
+    // independent Weak groups push the union past 0.50" — RiskScorer
+    // header / ARCHITECTURE §3). Regression guard: clamping the union to
+    // suspectCap here flattened the contribution to a constant zero and
+    // left the "Weak-tier union lifts" rule unreachable.
+    func testLargeWeakUnionLiftsPositiveScore() {
+        let twoStrong = RiskScorer.score([
+            evidence(group: "file_api", tier: .strong),
+            evidence(group: "url_scheme", tier: .strong),
+        ])
+        let lifted = RiskScorer.score([
+            evidence(group: "file_api", tier: .strong),
+            evidence(group: "url_scheme", tier: .strong),
+            evidence(group: "env_context", tier: .low, signal: "weak.1"),
+            evidence(group: "tripwire", tier: .low, signal: "weak.2"),
+            evidence(group: "dyld_inventory", tier: .low, signal: "weak.3"),
+            evidence(group: "exception_ports", tier: .low, signal: "weak.4"),
+            evidence(group: "mount_state", tier: .low, signal: "weak.5"),
+            evidence(group: "extra_context", tier: .low, signal: "weak.6"),
+        ])
+        let expected = RiskScorer.sigmoid(
+            2 * RiskScorer.logit(0.60) + RiskScorer.logit(1.0 - pow(0.85, 6)))
+        XCTAssertGreaterThan(lifted.score, twoStrong.score,
+                             "six independent Weak groups must lift a positive score")
+        XCTAssertEqual(lifted.score, expected, accuracy: 1e-9)
+        XCTAssertEqual(lifted.band, .elevated)
+        XCTAssertTrue(lifted.appliedRules.contains {
+            $0.contains("Weak-tier union lifts")
+        }, "the documented lift rule must be reported once the union is positive")
+    }
+
     // Group aggregation: redundant hits inside one group count once
     // (max-per-group) and do not satisfy the independence gate.
     func testSameGroupHitsDoNotCreateIndependence() {

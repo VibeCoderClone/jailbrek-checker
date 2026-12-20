@@ -266,18 +266,33 @@ struct HeroIdleView: View {
 
     @ViewBuilder
     private var emblemDisc: some View {
+        // Liquid Glass is iOS 26-only AND requires the iOS 26 SDK at
+        // build time: `#available` is a runtime check, so toolchains
+        // without the symbol (Xcode 16 / iOS 18.5 — the CI runner) fail
+        // to compile even inside the availability branch. Gate the API
+        // with `#if compiler(>=6.2)` (Xcode 26 ships Swift 6.2) and let
+        // older toolchains take the translucent fallback below.
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             shieldIcon
                 .frame(width: 84, height: 84)
                 .glassEffect(.regular, in: Circle())
         } else {
-            Circle()
-                .fill(.ultraThinMaterial)
-                .frame(width: 84, height: 84)
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-                .overlay(shieldIcon)
-                .shadow(color: AppTheme.stateRunningIcon.opacity(0.22), radius: 16)
+            fallbackDisc
         }
+        #else
+        fallbackDisc
+        #endif
+    }
+
+    /// Pre-iOS-26 (and pre-Xcode-26) emblem: material disc + stroke.
+    private var fallbackDisc: some View {
+        Circle()
+            .fill(.ultraThinMaterial)
+            .frame(width: 84, height: 84)
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+            .overlay(shieldIcon)
+            .shadow(color: AppTheme.stateRunningIcon.opacity(0.22), radius: 16)
     }
 
     private var shieldIcon: some View {
@@ -528,38 +543,56 @@ struct ScanButtonView: View {
 
     var body: some View {
         Group {
+            // Same build-time gate as emblemDisc above: `.glassProminent`
+            // only resolves with the iOS 26 SDK, so older Xcode builds
+            // compile the gradient fallback instead of failing CI.
+            #if compiler(>=6.2)
             if #available(iOS 26.0, *) {
                 // Liquid Glass prominent button — the system blurs the
                 // fog background through the tinted glass.
-                Button(action: action) { buttonLabel }
-                    .buttonStyle(.glassProminent)
-                    .tint(glassTint)
-                    .controlSize(.large)
+                glassButton
             } else {
-                Button(action: action) {
-                    buttonLabel
-                        .frame(maxWidth: .infinity)
-                        .frame(height: AppTheme.buttonHeight)
-                        .background(
-                            RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
-                                .fill(isCancel
-                                      ? LinearGradient(colors: [AppTheme.cancelButtonTop,
-                                                                AppTheme.cancelButtonBottom],
-                                                       startPoint: .top, endPoint: .bottom)
-                                      : LinearGradient(colors: [AppTheme.buttonGradientTop,
-                                                                AppTheme.buttonGradientBottom],
-                                                       startPoint: .top, endPoint: .bottom))
-                        )
-                        .shadow(color: isCancel ? .clear : AppTheme.buttonGradientBottom.opacity(0.55),
-                                radius: 14, y: 12)
-                }
-                .buttonStyle(PressableButtonStyle())
+                gradientButton
             }
+            #else
+            gradientButton
+            #endif
         }
         .frame(maxWidth: .infinity)
         .frame(height: AppTheme.buttonHeight)
         .animation(.easeOut(duration: 0.15), value: mode)
         .accessibilityLabel(accessibilityText)
+    }
+
+    /// iOS 26 Liquid Glass prominent style (build-time-gated; see body).
+    private var glassButton: some View {
+        Button(action: action) { buttonLabel }
+            .buttonStyle(.glassProminent)
+            .tint(glassTint)
+            .controlSize(.large)
+    }
+
+    /// Gradient fallback used below iOS 26 and by toolchains without
+    /// the iOS 26 SDK.
+    private var gradientButton: some View {
+        Button(action: action) {
+            buttonLabel
+                .frame(maxWidth: .infinity)
+                .frame(height: AppTheme.buttonHeight)
+                .background(
+                    RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
+                        .fill(isCancel
+                              ? LinearGradient(colors: [AppTheme.cancelButtonTop,
+                                                        AppTheme.cancelButtonBottom],
+                                               startPoint: .top, endPoint: .bottom)
+                              : LinearGradient(colors: [AppTheme.buttonGradientTop,
+                                                        AppTheme.buttonGradientBottom],
+                                               startPoint: .top, endPoint: .bottom))
+                )
+                .shadow(color: isCancel ? .clear : AppTheme.buttonGradientBottom.opacity(0.55),
+                        radius: 14, y: 12)
+        }
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var isCancel: Bool { mode == .cancel }
