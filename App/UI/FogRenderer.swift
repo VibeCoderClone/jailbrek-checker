@@ -263,19 +263,19 @@ final class FogRenderer {
         let oya = wob(t: t, s1: 0.011, s2: 0.019, p1: 3.1, p2: 0.6) * 3.5
         fillLayer(a, t: t, freq: 2.3, warp: 1.10, evolve: 0.050,
                   ox: oxa, oy: oya, lo: 0.26, hi: 0.74, octaves: 3,
-                  red: 150, green: 168, blue: 205, gain: 0.92)
+                  red: 88, green: 116, blue: 205, gain: 0.92)
 
         let oxb = wob(t: t, s1: 0.023, s2: 0.037, p1: 0.9, p2: 5.1) * 6
         let oyb = wob(t: t, s1: 0.029, s2: 0.043, p1: 2.2, p2: 1.9) * 5
         fillLayer(b, t: t, freq: 4.8, warp: 1.80, evolve: 0.090,
                   ox: oxb, oy: oyb, lo: 0.44, hi: 0.82, octaves: 4,
-                  red: 205, green: 217, blue: 238, gain: 0.60)
+                  red: 140, green: 166, blue: 236, gain: 0.60)
 
         let w = CGFloat(canvas.width), h = CGFloat(canvas.height)
 
         // Base fill: #04060b.
         if let baseColor = CGColor(colorSpace: colorSpace,
-                                   components: [0.0157, 0.0235, 0.0431, 1]) {
+                                   components: [0.0431, 0.0706, 0.1490, 1]) {
             canvas.setFillColor(baseColor)
         }
         canvas.setBlendMode(.normal)

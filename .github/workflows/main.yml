@@ -28,6 +28,13 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
+      - name: Render app icon from SVG
+        run: |
+          brew install librsvg
+          python3 -m pip install --break-system-packages pillow
+          python3 tools/gen_icon_svg.py
+          file App/Assets.xcassets/AppIcon.appiconset/appicon1024.png
+
       - name: List schemes
         run: xcodebuild -list -project "$PROJECT"
 

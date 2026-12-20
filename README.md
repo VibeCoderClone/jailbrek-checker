@@ -65,7 +65,7 @@ Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0), a free Apple ID f
 
 1. Open `JailbreakChecker.xcodeproj` in Xcode.
 2. Select the **JailbreakChecker** scheme.
-3. Set your signing team: *Signing & Capabilities → Team*, and change `PRODUCT_BUNDLE_IDENTIFIER` (`com.example.JailbreakChecker`) to an identifier under a bundle-ID you control (required for App Store/TestFlight distribution).
+3. Set your signing team: *Signing & Capabilities → Team*, and change `PRODUCT_BUNDLE_IDENTIFIER` (`com.vibecoderclone.jailbrek-detector`) to an identifier under a bundle-ID you control (required for App Store/TestFlight distribution).
 4. Run on a **physical device** for meaningful results (⌘R). The Simulator runs the UI but hardware-only probes report `unavailable` by design (research §5.8) — the hint card in the app says so.
 
 Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 35 tests cover the scorer's worked examples from the research document, every probe module against a mock environment, and the stock-device guarantee.
