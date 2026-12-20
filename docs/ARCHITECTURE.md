@@ -6,9 +6,11 @@ This document maps the implementation to the Project Credence design in the rese
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Layer 4 — Presentation (App/UI, App/ContentView)                     │
-│   FogBackgroundView · ScanCardView · StepRows · LogBox · Evidence    │
-│   Reads ScanEngine's published state; owns no detection logic.       │
+│ Layer 4 — Presentation                                               │
+│   SwiftUI target (iOS 16+): App/UI, App/ContentView                  │
+│   UIKit target (iOS 13+): App/UIKit — same design, no SwiftUI        │
+│   Both read ScanEngine's published state; neither owns detection     │
+│   logic; both render identical reference-design tokens.              │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Layer 3 — Scoring (Core/RiskScorer.swift)                            │
 │   Pure, synchronous, deterministic. Group aggregation (max per       │
@@ -34,6 +36,17 @@ This document maps the implementation to the Project Credence design in the rese
 ```
 
 Research-document mapping: Layer 1 = §5.4 probe families, Layer 2 = §6.5 `CredenceEngine` (sequential variant, see §5 below), Layer 3 = §6.2 `RiskScorer` (verbatim semantics + documented edge-case resolutions), Layer 4 = the interactive scanner UI (not part of the report's server-oriented pipeline).
+
+### 1.1 Two interface targets, one engine
+
+The project ships two application targets that share Layers 0–2 verbatim:
+
+| Target | Deployment | Interface | Sources |
+|---|---|---|---|
+| `JailbreakChecker` | iOS 16.0 | SwiftUI | `App/` except `App/UIKit/` |
+| `JailbreakCheckerUIKit` | iOS 13.0 | UIKit (programmatic, no storyboards) | `Core/` + `App/Engine/` + `App/Detection/` + `App/UIKit/` |
+
+The legacy target exists for devices that cannot run the SwiftUI interface (the SwiftUI layer uses iOS 16 presentation APIs). It compiles **zero** SwiftUI: `ScanEngine` was made UI-framework-free by moving `ButtonMode`/`StatusColorKind` into `App/Engine/AppModel.swift` (Foundation-only), and the UIKit side mirrors the design tokens in `UIKitTheme.swift`. The iOS 13.0 floor is the Swift Concurrency back-deployment limit (`_Concurrency` supports iOS 13+), which the async probe pipeline in Layer 2 requires — devices on iOS 12 or older cannot run any Swift-Concurrency build and are out of scope. UIKit binding is the same Combine-driven pattern as SwiftUI: the root view controller subscribes to `ScanEngine.objectWillChange` and re-reads all state on the next main-actor turn.
 
 ## 2. Evidence model (Core/Evidence.swift)
 
@@ -101,7 +114,8 @@ All filesystem probes are `stat`/`readdir`-class (read-only). The tripwire reads
 These are implemented and parse-checked, but only a macOS/Xcode build (and ideally devices) can exercise them:
 
 1. **SwiftUI API surface** — all UI targets iOS 16.0; the riskiest APIs used are `presentationDetents`, `.tracking`, `scrollIndicators(.hidden)`, `persistentSystemOverlays`, `LinearGradient(colors:...)`, `Toggle.labelsHidden` — all documented iOS 16.0 APIs, but compile-time confirmation requires Xcode.
-2. **`stat()` struct initializer and tuple-pointer dance in `rootFilesystemIsWritable()`** — standard Darwin/Swift interop patterns; verify on first build.
-3. **Fog renderer throughput** — ported buffer sizes keep per-frame work comparable to the reference page (low-res layers + capped 1.75× composite). If a slow device shows dropped frames, lower the composite scale cap in `FogRenderer.configure`.
-4. **Tripwire FP surface** — the patch-class check runs on `stat`, `lstat`, `access`, `open`, `unlink`, `statfs`, `objc_msgSend`. Stock iOS prologues (BTI/PAC/STP) match no pattern class, but validate on a spread of devices/iOS versions before shipping; the tripwire target list lives in `SignalCatalog` and can be trimmed without code changes.
-5. **App Attest** — `DCAppAttestService.current.isSupported` is read once at environment init. On simulator it returns false; the module is informational and cannot affect the verdict.
+2. **UIKit API surface (legacy target)** — targets iOS 13.0; the riskiest pieces are `CALayerContentsGravity`, `UICubicTimingParameters`, `UIImage.applyingSymbolConfiguration` (iOS 13.0 APIs), plus SF Symbol fallback chains (`gearshape`→`gear`, `shield.lefthalf.filled`→`shield.fill`) for symbols that did not exist in SF Symbols 1. Custom medium-height sheet presentation (`MediumSheetPresentationController`) reproduces `.presentationDetents([.medium])`, which is iOS 15/16-only. Compile-time confirmation requires Xcode; build the `JailbreakCheckerUIKit` scheme.
+3. **`stat()` struct initializer and tuple-pointer dance in `rootFilesystemIsWritable()`** — standard Darwin/Swift interop patterns; verify on first build.
+4. **Fog renderer throughput** — ported buffer sizes keep per-frame work comparable to the reference page (low-res layers + capped 1.75× composite). If a slow device shows dropped frames, lower the composite scale cap in `FogRenderer.configure`.
+5. **Tripwire FP surface** — the patch-class check runs on `stat`, `lstat`, `access`, `open`, `unlink`, `statfs`, `objc_msgSend`. Stock iOS prologues (BTI/PAC/STP) match no pattern class, but validate on a spread of devices/iOS versions before shipping; the tripwire target list lives in `SignalCatalog` and can be trimmed without code changes.
+6. **App Attest** — `DCAppAttestService.current.isSupported` is read once at environment init. On simulator it returns false; the module is informational and cannot affect the verdict.

@@ -80,35 +80,31 @@ enum AppTheme {
     static let buttonRadius: CGFloat = 16
     static let buttonHeight: CGFloat = 54
     static let groupRadius: CGFloat = 14
-    static let appIconSize: CGFloat = 46
     /// Reference page constrains the app column to 430pt.
     static let contentMaxWidth: CGFloat = 430
 
     // MARK: Button appearance model
 
-    enum ButtonMode {
-        case start
-        case cancel
-        case again
-    }
+    // ButtonMode and StatusColorKind moved to App/Engine/AppModel.swift
+    // (UI-framework-free) so the UIKit target can share them with
+    // ScanEngine. The typealiases keep the `AppTheme.X` spelling working
+    // throughout the SwiftUI layer.
 
-    enum StatusColorKind {
-        case neutral
-        case running
-        case ok
-        case warn
-        case elevated
-        case bad
+    typealias ButtonMode = AppModel.ButtonMode
 
-        var color: Color {
-            switch self {
-            case .neutral: return stateNeutral
-            case .running: return stateRunning
-            case .ok: return stateOk
-            case .warn: return stateWarn
-            case .elevated: return stateElevated
-            case .bad: return stateBad
-            }
+    typealias StatusColorKind = AppModel.StatusColorKind
+}
+
+extension AppModel.StatusColorKind {
+    /// SwiftUI color for the status dot accent.
+    var color: Color {
+        switch self {
+        case .neutral: return AppTheme.stateNeutral
+        case .running: return AppTheme.stateRunning
+        case .ok: return AppTheme.stateOk
+        case .warn: return AppTheme.stateWarn
+        case .elevated: return AppTheme.stateElevated
+        case .bad: return AppTheme.stateBad
         }
     }
 }

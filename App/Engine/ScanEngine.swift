@@ -18,7 +18,7 @@
 //
 
 import Foundation
-import SwiftUI
+import Combine
 
 // MARK: - Display types
 
@@ -108,7 +108,7 @@ final class ScanEngine: ObservableObject {
     }
 
     /// Accent for the status dot.
-    var statusColorKind: AppTheme.StatusColorKind {
+    var statusColorKind: AppModel.StatusColorKind {
         switch phase {
         case .idle: return .neutral
         case .running: return .running
@@ -125,7 +125,7 @@ final class ScanEngine: ObservableObject {
     }
 
     /// Button mode: Start / Cancel / Check Again.
-    var buttonMode: AppTheme.ButtonMode {
+    var buttonMode: AppModel.ButtonMode {
         phase == .running ? .cancel : (phase == .idle ? .start : .again)
     }
 

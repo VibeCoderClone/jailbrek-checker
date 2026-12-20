@@ -9,6 +9,7 @@
 		00000000A70B34E1910FFC16 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000004EC759C95CCB6FF3 /* ContentView.swift */; };
 		0000000029CBB9754A425A37 /* JailbreakCheckerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */; };
 		00000000C772F96C3ECD85FF /* LiveDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */; };
+		000000007869C050DC5A99A5 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000083A97489C12BBBB0 /* AppModel.swift */; };
 		00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000773FB16A035E34F /* ScanEngine.swift */; };
 		000000004A214A538A534881 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBC9FA02BDFCABE4 /* Components.swift */; };
 		0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */; };
@@ -29,15 +30,41 @@
 		00000000D7B1E29DFA70F3AD /* MockDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */; };
 		00000000F875246080C468F1 /* ProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000056F63F0D8F31A80E /* ProbeTests.swift */; };
 		000000004A7705DCDB561EDC /* RiskScorerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */; };
+		00000000935A6B5006B25DA0 /* LiveDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */; };
+		00000000E5F47226AE2091EE /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000083A97489C12BBBB0 /* AppModel.swift */; };
+		00000000D710291E1A4F4C39 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000773FB16A035E34F /* ScanEngine.swift */; };
+		00000000ACA4AEF21258F696 /* UIKitAppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000694F2C70FEADAB8 /* UIKitAppMain.swift */; };
+		000000004BB869AD15FAA784 /* UIKitControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000007A6244BE482C3CDE /* UIKitControls.swift */; };
+		00000000C7ABA0E3EE7C38A8 /* UIKitEvidenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000DB38BBFA8149B1FE /* UIKitEvidenceSheet.swift */; };
+		000000002630BBD81428335D /* UIKitFogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D9184B5DA4BF4027 /* UIKitFogView.swift */; };
+		00000000A723BEC858FC69E7 /* UIKitOptionsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000B461CC8F3FCF2D0D /* UIKitOptionsSheet.swift */; };
+		00000000CA8F6B02ABB8D074 /* UIKitProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000020F09BA366F8D1DE /* UIKitProgressView.swift */; };
+		0000000091F57EE6442382BF /* UIKitRootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000098C682F164024C95 /* UIKitRootViewController.swift */; };
+		0000000068FB0BD66CA838CD /* UIKitScanCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000C07C6BC6DEEDDB3 /* UIKitScanCard.swift */; };
+		00000000C0E5B6273BDB2846 /* UIKitSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000010C9321B01F28E40 /* UIKitSheets.swift */; };
+		00000000568D6BE0E38042B1 /* UIKitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003E7260096F325A4F /* UIKitTheme.swift */; };
+		000000008652095F96DBB062 /* DetectionModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000958085EA07E3090 /* DetectionModule.swift */; };
+		00000000ED0C0B521E59CAA2 /* DeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000F6EF892C229A1340 /* DeviceEnvironment.swift */; };
+		00000000F8E983AA55E79CE8 /* Evidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BC6733656D17B626 /* Evidence.swift */; };
+		000000003CA9D04BDE91C0D4 /* EnvironmentProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */; };
+		0000000059F2B430B062C558 /* FilesystemOverlayProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */; };
+		0000000021A0F97B74C98F4E /* LoadedImagesProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003571A890F1248C4C /* LoadedImagesProbe.swift */; };
+		00000000793D3486DCA91EE4 /* SchemeHandlerProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */; };
+		00000000C4699B004E8D1DD5 /* TripwireProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000F6B2FA5BC2E01553 /* TripwireProbe.swift */; };
+		00000000EF2152C22BC04C42 /* RiskScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D5357EEF3CC53D54 /* RiskScorer.swift */; };
+		000000003C10F2847BCDB076 /* SignalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000009BC0B23D62E4084C /* SignalCatalog.swift */; };
+		0000000026074252EB754DC6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000DE1AB7BDF0F3C86B /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JailbreakChecker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		00000000692502A3E1556BA3 /* JailbreakCheckerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JailbreakCheckerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000002E0588C6EBDE8968 /* JailbreakCheckerUIKit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JailbreakCheckerUIKit.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		00000000CD6F48954421A4CB /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppTheme.swift"; sourceTree = "<group>"; };
 		00000000DE1AB7BDF0F3C86B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		000000004EC759C95CCB6FF3 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
 		00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveDeviceEnvironment.swift"; sourceTree = "<group>"; };
+		0000000083A97489C12BBBB0 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel.swift"; sourceTree = "<group>"; };
 		000000000773FB16A035E34F /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanEngine.swift"; sourceTree = "<group>"; };
 		00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JailbreakCheckerApp.swift"; sourceTree = "<group>"; };
 		00000000BBC9FA02BDFCABE4 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
@@ -45,6 +72,16 @@
 		0000000075B9E35CF484AC57 /* FogBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogBackgroundView.swift"; sourceTree = "<group>"; };
 		00000000FB5B33F13B3E34B1 /* FogRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogRenderer.swift"; sourceTree = "<group>"; };
 		00000000C0DF7906F0C15C89 /* OptionsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OptionsSheet.swift"; sourceTree = "<group>"; };
+		000000000694F2C70FEADAB8 /* UIKitAppMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitAppMain.swift"; sourceTree = "<group>"; };
+		000000007A6244BE482C3CDE /* UIKitControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitControls.swift"; sourceTree = "<group>"; };
+		00000000DB38BBFA8149B1FE /* UIKitEvidenceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitEvidenceSheet.swift"; sourceTree = "<group>"; };
+		00000000D9184B5DA4BF4027 /* UIKitFogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitFogView.swift"; sourceTree = "<group>"; };
+		00000000B461CC8F3FCF2D0D /* UIKitOptionsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitOptionsSheet.swift"; sourceTree = "<group>"; };
+		0000000020F09BA366F8D1DE /* UIKitProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitProgressView.swift"; sourceTree = "<group>"; };
+		0000000098C682F164024C95 /* UIKitRootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitRootViewController.swift"; sourceTree = "<group>"; };
+		000000000C07C6BC6DEEDDB3 /* UIKitScanCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitScanCard.swift"; sourceTree = "<group>"; };
+		0000000010C9321B01F28E40 /* UIKitSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitSheets.swift"; sourceTree = "<group>"; };
+		000000003E7260096F325A4F /* UIKitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIKitTheme.swift"; sourceTree = "<group>"; };
 		000000000958085EA07E3090 /* DetectionModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DetectionModule.swift"; sourceTree = "<group>"; };
 		00000000F6EF892C229A1340 /* DeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeviceEnvironment.swift"; sourceTree = "<group>"; };
 		00000000BC6733656D17B626 /* Evidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Evidence.swift"; sourceTree = "<group>"; };
@@ -78,6 +115,7 @@
 			children = (
 				00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */,
 				00000000692502A3E1556BA3 /* JailbreakCheckerTests.xctest */,
+				000000002E0588C6EBDE8968 /* JailbreakCheckerUIKit.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -88,6 +126,7 @@
 				000000002C62538FB5D73E45 /* Detection */,
 				0000000020F77A617BF91000 /* Engine */,
 				000000001F5E57382375EF9C /* UI */,
+				00000000D999AFD97A769280 /* UIKit */,
 				00000000CD6F48954421A4CB /* AppTheme.swift */,
 				00000000DE1AB7BDF0F3C86B /* Assets.xcassets */,
 				000000004EC759C95CCB6FF3 /* ContentView.swift */,
@@ -138,6 +177,7 @@
 		0000000020F77A617BF91000 /* Engine */ = {
 			isa = PBXGroup;
 			children = (
+				0000000083A97489C12BBBB0 /* AppModel.swift */,
 				000000000773FB16A035E34F /* ScanEngine.swift */,
 			);
 			path = "Engine";
@@ -153,6 +193,23 @@
 				00000000C0DF7906F0C15C89 /* OptionsSheet.swift */,
 			);
 			path = "UI";
+			sourceTree = "<group>";
+		};
+		00000000D999AFD97A769280 /* UIKit */ = {
+			isa = PBXGroup;
+			children = (
+				000000000694F2C70FEADAB8 /* UIKitAppMain.swift */,
+				000000007A6244BE482C3CDE /* UIKitControls.swift */,
+				00000000DB38BBFA8149B1FE /* UIKitEvidenceSheet.swift */,
+				00000000D9184B5DA4BF4027 /* UIKitFogView.swift */,
+				00000000B461CC8F3FCF2D0D /* UIKitOptionsSheet.swift */,
+				0000000020F09BA366F8D1DE /* UIKitProgressView.swift */,
+				0000000098C682F164024C95 /* UIKitRootViewController.swift */,
+				000000000C07C6BC6DEEDDB3 /* UIKitScanCard.swift */,
+				0000000010C9321B01F28E40 /* UIKitSheets.swift */,
+				000000003E7260096F325A4F /* UIKitTheme.swift */,
+			);
+			path = "UIKit";
 			sourceTree = "<group>";
 		};
 		000000009AFDC0DE91205289 /* Probes */ = {
@@ -184,6 +241,22 @@
 			packageProductDependencies = ();
 			productName = JailbreakChecker;
 			productReference = 00000000C2B0DC8BAA8E9721 /* JailbreakChecker.app */;
+			productType = "com.apple.product-type.application";
+		};
+		00000000807E60C165A2B3C4 /* JailbreakCheckerUIKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0000000039EB00B1A9937277 /* Build configuration list for PBXNativeTarget "JailbreakCheckerUIKit" */;
+			buildPhases = (
+				000000002A6EB8F7259EB764 /* Sources */,
+				0000000045F31B98179A349B /* Frameworks */,
+				0000000012E47EFDFDAB747F /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = JailbreakCheckerUIKit;
+			packageProductDependencies = ();
+			productName = JailbreakCheckerUIKit;
+			productReference = 000000002E0588C6EBDE8968 /* JailbreakCheckerUIKit.app */;
 			productType = "com.apple.product-type.application";
 		};
 		00000000FA5782DB85B5A717 /* JailbreakCheckerTests */ = {
@@ -220,6 +293,9 @@
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = 00000000AAEB8F46F4BB4AFD;
 					};
+					00000000807E60C165A2B3C4 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = 00000000405A5F170D37B6EC /* Build configuration list for PBXProject "JailbreakChecker" */;
@@ -236,6 +312,7 @@
 			targets = (
 				00000000AAEB8F46F4BB4AFD /* JailbreakChecker */,
 				00000000FA5782DB85B5A717 /* JailbreakCheckerTests */,
+				00000000807E60C165A2B3C4 /* JailbreakCheckerUIKit */,
 			);
 		};
 /* End PBXProject section */
@@ -267,6 +344,7 @@
 				00000000A70B34E1910FFC16 /* ContentView.swift in Sources */,
 				0000000029CBB9754A425A37 /* JailbreakCheckerApp.swift in Sources */,
 				00000000C772F96C3ECD85FF /* LiveDeviceEnvironment.swift in Sources */,
+				000000007869C050DC5A99A5 /* AppModel.swift in Sources */,
 				00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */,
 				000000004A214A538A534881 /* Components.swift in Sources */,
 				0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */,
@@ -296,6 +374,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		000000002A6EB8F7259EB764 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000935A6B5006B25DA0 /* LiveDeviceEnvironment.swift in Sources */,
+				00000000E5F47226AE2091EE /* AppModel.swift in Sources */,
+				00000000D710291E1A4F4C39 /* ScanEngine.swift in Sources */,
+				00000000ACA4AEF21258F696 /* UIKitAppMain.swift in Sources */,
+				000000004BB869AD15FAA784 /* UIKitControls.swift in Sources */,
+				00000000C7ABA0E3EE7C38A8 /* UIKitEvidenceSheet.swift in Sources */,
+				000000002630BBD81428335D /* UIKitFogView.swift in Sources */,
+				00000000A723BEC858FC69E7 /* UIKitOptionsSheet.swift in Sources */,
+				00000000CA8F6B02ABB8D074 /* UIKitProgressView.swift in Sources */,
+				0000000091F57EE6442382BF /* UIKitRootViewController.swift in Sources */,
+				0000000068FB0BD66CA838CD /* UIKitScanCard.swift in Sources */,
+				00000000C0E5B6273BDB2846 /* UIKitSheets.swift in Sources */,
+				00000000568D6BE0E38042B1 /* UIKitTheme.swift in Sources */,
+				000000008652095F96DBB062 /* DetectionModule.swift in Sources */,
+				00000000ED0C0B521E59CAA2 /* DeviceEnvironment.swift in Sources */,
+				00000000F8E983AA55E79CE8 /* Evidence.swift in Sources */,
+				000000003CA9D04BDE91C0D4 /* EnvironmentProbe.swift in Sources */,
+				0000000059F2B430B062C558 /* FilesystemOverlayProbe.swift in Sources */,
+				0000000021A0F97B74C98F4E /* LoadedImagesProbe.swift in Sources */,
+				00000000793D3486DCA91EE4 /* SchemeHandlerProbe.swift in Sources */,
+				00000000C4699B004E8D1DD5 /* TripwireProbe.swift in Sources */,
+				00000000EF2152C22BC04C42 /* RiskScorer.swift in Sources */,
+				000000003C10F2847BCDB076 /* SignalCatalog.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -311,6 +419,12 @@
 			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0000000045F31B98179A349B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -319,6 +433,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000006730E952584BCEFA /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0000000012E47EFDFDAB747F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0000000026074252EB754DC6 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -489,6 +611,62 @@
 			};
 			name = Release;
 		};
+		00000000F5F77848AD95E481 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Jailbreak Checker";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibecoderclone.jailbrek-detector.uikit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		00000000F8C89BCDD5AB504F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Support/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Jailbreak Checker";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibecoderclone.jailbrek-detector.uikit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -515,6 +693,15 @@
 			buildConfigurations = (
 				0000000032B8EC8E5D4F20A6 /* Debug */,
 				00000000D4C228AA1C88D2AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0000000039EB00B1A9937277 /* Build configuration list for PBXNativeTarget "JailbreakCheckerUIKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000F5F77848AD95E481 /* Debug */,
+				00000000F8C89BCDD5AB504F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
