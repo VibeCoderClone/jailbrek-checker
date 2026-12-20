@@ -1,0 +1,104 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to attach the IPA to a GitHub Release on tags
+
+env:
+  SCHEME: JailbreakChecker
+  PROJECT: JailbreakChecker.xcodeproj
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: List schemes
+        run: xcodebuild -list -project "$PROJECT"
+
+      # Unit tests run on the simulator; Core/ is Foundation-only so they are fast.
+      - name: Run unit tests
+        continue-on-error: true   # don't block the IPA if the test scheme misbehaves
+        run: |
+          set -o pipefail
+          DEST=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          for rt,devs in d.items():
+              if "iOS" in rt:
+                  for x in devs:
+                      if x["name"].startswith("iPhone"):
+                          print(x["udid"]); sys.exit()
+          ')
+          echo "Using simulator $DEST"
+          xcodebuild test \
+            -project "$PROJECT" \
+            -scheme JailbreakCheckerTests \
+            -destination "platform=iOS Simulator,id=$DEST" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee test.log | tail -n 40
+
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/$SCHEME.xcarchive" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            | tee build.log | tail -n 40
+
+      - name: Package IPA
+        run: |
+          APP=$(find "$RUNNER_TEMP/$SCHEME.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP" || { echo "No .app found in archive"; exit 1; }
+          echo "Packaging $APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          mkdir -p build
+          zip -qry "build/$SCHEME-unsigned.ipa" Payload
+          ls -lh build/
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SCHEME }}-unsigned-ipa
+          path: build/*.ipa
+          if-no-files-found: error
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            test.log
+            build.log
+          if-no-files-found: ignore
+
+      - name: Attach IPA to GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/*.ipa
