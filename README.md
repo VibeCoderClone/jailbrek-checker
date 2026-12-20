@@ -130,3 +130,11 @@ Be precise about the three states: *implemented*, *compiled*, *verified*.
 ## 7. Regenerating the app icon
 
 `tools/gen_icon.py` renders the 1024×1024 icon (dark gradient + magnifier glyph matching the reference page's icon block) into `App/Assets.xcassets/AppIcon.appiconset/`.
+
+## 8. Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the ground rules, how to add a probe, testing expectations, and the pull request checklist.
+
+## 9. License
+
+Released under the [MIT License](LICENSE).
