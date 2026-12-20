@@ -106,6 +106,7 @@ final class FogRenderer {
     private var composite: CGContext?
     private var grainImage: CGImage?
     private var configuredFor: CGSize = .zero
+    private var configuredScale: CGFloat = 0
 
     private func makeLayer(width: Int, height: Int) -> Layer? {
         guard let ctx = CGContext(data: nil,
@@ -130,10 +131,13 @@ final class FogRenderer {
                           height: max(pointSize.height, 2))
         stateLock.lock()
         defer { stateLock.unlock() }
-        if configuredFor == size, composite != nil { return }
-        configuredFor = size
-
         let dpr = min(max(scale, 1), 1.75)
+        // Identity includes the effective scale so a scale-only change
+        // (view moved to a different display) rebuilds the buffers too.
+        if configuredFor == size, configuredScale == dpr, composite != nil { return }
+        configuredFor = size
+        configuredScale = dpr
+
         let w = max(2, Int(size.width * dpr))
         let h = max(2, Int(size.height * dpr))
 
@@ -273,7 +277,9 @@ final class FogRenderer {
 
         let w = CGFloat(canvas.width), h = CGFloat(canvas.height)
 
-        // Base fill: #04060b.
+        // Base fill: #0B1226 (icon navy — the current theme; the
+        // reference page's original #04060b was replaced by the blue
+        // theme). Components: 0x0B, 0x12, 0x26 over 255.
         if let baseColor = CGColor(colorSpace: colorSpace,
                                    components: [0.0431, 0.0706, 0.1490, 1]) {
             canvas.setFillColor(baseColor)

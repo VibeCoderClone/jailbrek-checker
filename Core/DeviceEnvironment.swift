@@ -72,6 +72,15 @@ public protocol DeviceEnvironment {
     /// process's own mapped image (§6.4 production notes).
     func symbolPrologueWords(_ name: String, wordCount: Int) -> [UInt32]?
 
+    // MARK: Mach exception ports (PF-8, `exception_ports` group)
+
+    /// Exception masks that have a registered handler at the calling
+    /// process's TASK level (`task_get_exception_ports(mach_task_self_,
+    /// …)`); one element per registered slot. An empty array is the
+    /// stock profile (no task-level handler). nil means the Mach call
+    /// failed — mapped to unknown, never evidence (§6.6).
+    func taskExceptionPortMasks() -> [UInt32]?
+
     // MARK: Root filesystem state (PF-6 mount-flag check)
 
     /// Whether the root filesystem mount is writable, or nil when the

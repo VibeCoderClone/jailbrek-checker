@@ -60,15 +60,19 @@ public enum TripwireLogic {
         #endif
     }
 
-    /// Classify the first words of a function against the catalog's
-    /// prologue-replacement patterns (§6.4). Pure so it can be unit
-    /// tested on any architecture; the module gates arch/Simulator at
-    /// runtime.
-    public static func anomalyLabel(forWords words: [UInt32]) -> String? {
-        guard let first = words.first else { return nil }
-        for (enc, mask, label) in SignalCatalog.tripwirePatterns
-        where (first & mask) == enc {
-            return label
+    /// Classify the prologue words of a function against the catalog's
+    /// prologue-replacement patterns (§6.4). Every word is checked, not
+    /// just the first: hooking frameworks that preserve a stock-looking
+    /// entry word and patch a later instruction are still detected.
+    /// Returns the offset of the first anomalous word and its patch
+    /// class. Pure so it can be unit tested on any architecture; the
+    /// module gates arch/Simulator at runtime.
+    public static func anomalyLabel(forWords words: [UInt32]) -> (offset: Int, label: String)? {
+        for (offset, word) in words.enumerated() {
+            for (enc, mask, label) in SignalCatalog.tripwirePatterns
+            where (word & mask) == enc {
+                return (offset, label)
+            }
         }
         return nil
     }
@@ -139,13 +143,13 @@ public struct TripwireModule: DetectionModule {
             }
             session.storeTripwireSnapshot(words, for: target)
 
-            if let label = TripwireLogic.anomalyLabel(forWords: words) {
-                logs.append("tripwire: \(target) prologue = \(label)-class encoding")
+            if let hit = TripwireLogic.anomalyLabel(forWords: words) {
+                logs.append("tripwire: \(target) word[\(hit.offset)] = \(hit.label)-class encoding")
                 evidence.append(Evidence(
                     signalID: "tripwire.inline_hook",
                     correlationGroup: "tripwire",
                     tier: .hard,
-                    detail: "\(target) prologue = \(label)-class encoding"))
+                    detail: "\(target) word[\(hit.offset)] = \(hit.label)-class encoding"))
             } else {
                 verbose.append("  → \(target): prologue consistent with stock encoding")
             }
@@ -209,8 +213,29 @@ public struct TripwireRecheckModule: DetectionModule {
                 verbose.append("  → \(target): re-read unavailable (mapped to unknown)")
                 continue
             }
+
+            if snapshot == nil {
+                // No baseline from the base sweep (symbol unresolved or
+                // prologue unreadable at scan start). Diffing is
+                // impossible, so fall back to classifying the current
+                // prologue directly — a patched prologue is still
+                // evidence even without a baseline.
+                if let hit = TripwireLogic.anomalyLabel(forWords: current) {
+                    logs.append("tripwire: \(target) re-read = \(hit.label)-class encoding at word[\(hit.offset)] (no baseline)")
+                    evidence.append(Evidence(
+                        signalID: "tripwire.inline_hook",
+                        correlationGroup: "tripwire",
+                        tier: .hard,
+                        detail: "\(target) prologue patched at re-read (no baseline snapshot; word[\(hit.offset)] = \(hit.label)-class)"))
+                } else {
+                    verbose.append("  → \(target): no baseline; current prologue consistent with stock encoding")
+                }
+                continue
+            }
+
             if TripwireLogic.changedSymbols(snapshot: snapshot, current: current) {
-                logs.append("tripwire: \(target) prologue changed since scan start")
+                let hit = TripwireLogic.anomalyLabel(forWords: current)
+                logs.append("tripwire: \(target) prologue changed since scan start" + (hit.map { " — now \($0.label)-class at word[\($0.offset)]" } ?? ""))
                 evidence.append(Evidence(
                     signalID: "tripwire.post_launch_patch",
                     correlationGroup: "tripwire",

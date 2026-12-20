@@ -12,8 +12,12 @@
 //  Accessibility and power behavior (mirrors FogBackgroundView):
 //    - Reduce Motion renders a single static frame (no loop).
 //    - Low Power Mode halves the frame rate (30 Hz → 15 Hz).
-//    - The loop pauses when the view leaves the window or the app
-//      resigns active.
+//    - The loop stops when the view leaves the window and pauses while
+//      the app is backgrounded (CADisplayLink also pauses on its own
+//      while backgrounded; the link is rebuilt on foreground entry).
+//    - CADisplayLink retains its target, so the tick is routed through
+//      a weak proxy — the view (not the proxy) can deallocate, and the
+//      deinit's invalidate() is actually reachable.
 //
 
 import UIKit
@@ -28,6 +32,10 @@ final class FogBackgroundView: UIView {
     private let renderQueue = DispatchQueue(label: "jailbreakchecker.fog.render",
                                             qos: .userInitiated)
     private var displayLink: CADisplayLink?
+    /// Strongly-held proxy target: CADisplayLink retains the proxy, the
+    /// proxy only weakly references this view, so the view's deinit can
+    /// run and invalidate the link.
+    private var displayLinkProxy: DisplayLinkProxy?
     private var renderInFlight = false
     private var renderStart = CACurrentMediaTime()
     private var configuredSize: CGSize = .zero
@@ -53,9 +61,9 @@ final class FogBackgroundView: UIView {
                            name: UIAccessibility.reduceMotionStatusDidChangeNotification,
                            object: nil)
         center.addObserver(self, selector: #selector(appActivationChanged),
-                           name: UIApplication.willResignActiveNotification, object: nil)
+                           name: UIApplication.didEnterBackgroundNotification, object: nil)
         center.addObserver(self, selector: #selector(appActivationChanged),
-                           name: UIApplication.didBecomeActiveNotification, object: nil)
+                           name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
     required init?(coder: NSCoder) {
@@ -89,10 +97,26 @@ final class FogBackgroundView: UIView {
 
     // MARK: Display link
 
+    /// Weak forwarding target for CADisplayLink (which retains its
+    /// target strongly).
+    final class DisplayLinkProxy: NSObject {
+        weak var owner: FogBackgroundView?
+
+        init(owner: FogBackgroundView) {
+            self.owner = owner
+            super.init()
+        }
+
+        @objc func tick(_ link: CADisplayLink) {
+            owner?.displayLinkTicked(link)
+        }
+    }
+
     private func configureDisplayLink() {
         if let existing = displayLink {
             existing.invalidate()
             displayLink = nil
+            displayLinkProxy = nil
         }
         guard window != nil, UIApplication.shared.applicationState != .background else {
             return
@@ -104,7 +128,9 @@ final class FogBackgroundView: UIView {
             return
         }
 
-        let link = CADisplayLink(target: self, selector: #selector(displayLinkTicked))
+        let proxy = DisplayLinkProxy(owner: self)
+        displayLinkProxy = proxy
+        let link = CADisplayLink(target: proxy, selector: #selector(DisplayLinkProxy.tick))
         // Low Power Mode halves the frame rate (33 ms → 66 ms cadence).
         link.preferredFramesPerSecond =
             ProcessInfo.processInfo.isLowPowerModeEnabled ? 15 : 30
@@ -156,6 +182,9 @@ final class FogBackgroundView: UIView {
     }
 
     @objc private func appActivationChanged() {
+        // Background: stop the link; foreground: rebuild it. (During
+        // willResignActive applicationState is still .active, so the
+        // backgrounding notifications are the reliable boundary.)
         configureDisplayLink()
     }
 

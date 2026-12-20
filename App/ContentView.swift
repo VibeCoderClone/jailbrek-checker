@@ -36,7 +36,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showOptions) {
             OptionsSheet(engine: engine)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showEvidence) {
@@ -78,8 +78,8 @@ struct ContentView: View {
                                  showSteps: engine.phase == .running
                                             || engine.phase == .completed,
                                  showLogs: engine.options.verboseLogs,
-                                 phase: engine.phase,
                                  isSimulatorHint: environment.isSimulator,
+                                 probeCount: engine.plannedStepCount,
                                  maxHeight: min(260, geo.size.height * 0.42))
                 }
                 .animation(entranceAnimation(delay: 0.22), value: appeared)
@@ -110,10 +110,6 @@ struct ContentView: View {
             ScanButtonView(mode: engine.buttonMode) {
                 handleMainButton()
             }
-            Text("All checks run locally on this device — no data leaves it.")
-                .font(.system(size: 11))
-                .foregroundColor(AppTheme.textFine)
-                .padding(.top, 13)
         }
     }
 

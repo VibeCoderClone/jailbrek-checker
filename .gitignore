@@ -1,1 +1,6 @@
 *.zip
+
+# verify-linux generates these from Core/ + Tests/ at run time
+tools/verify-linux/.build/
+tools/verify-linux/Sources/CredenceCore
+tools/verify-linux/Tests/CredenceCoreTests

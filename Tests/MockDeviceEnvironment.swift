@@ -30,6 +30,9 @@ final class MockDeviceEnvironment: DeviceEnvironment {
     var images: [String] = []
     var symbols: Set<String> = []
     var prologues: [String: [UInt32]] = [:]
+    /// PF-8: task-level exception masks with a registered handler.
+    /// `[]` = stock profile; `nil` = Mach call failed (unknown).
+    var exceptionPortMasks: [UInt32]? = []
     var rootWritable: Bool? = false
     var embeddedProfile = false
     var attestSupported: Bool? = false
@@ -85,6 +88,10 @@ final class MockDeviceEnvironment: DeviceEnvironment {
         return Array(words.prefix(wordCount))
     }
 
+    func taskExceptionPortMasks() -> [UInt32]? {
+        exceptionPortMasks
+    }
+
     func rootFilesystemIsWritable() -> Bool? {
         rootWritable
     }
@@ -98,8 +105,11 @@ final class MockDeviceEnvironment: DeviceEnvironment {
 
 enum Fixtures {
     /// A "stock device" environment: nothing present, everything false.
+    /// The app bundle itself is the one directory that must exist (the
+    /// AppIntegrityModule's bundle sanity check stats it).
     static func stockDevice() -> MockDeviceEnvironment {
         let env = MockDeviceEnvironment()
+        env.directories = [env.appBundlePath]
         env.sysctls = [
             "hw.machine": "iPhone15,3",
             "kern.osversion": "22H18",
@@ -114,6 +124,7 @@ enum Fixtures {
         let env = stockDevice()
         env.directories = [
             "/var/jb", "/var/jb/usr", "/var/jb/Library",
+            env.appBundlePath,
         ]
         env.contents["/var/jb"] = ["usr", "Library", "bin"]
         env.environment["JB_ROOT_PATH"] = "/var/jb"

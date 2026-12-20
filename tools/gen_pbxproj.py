@@ -5,7 +5,8 @@ Explicit (non-synchronized) project format, objectVersion 56, which
 opens cleanly in Xcode 15/16/26. Three targets:
   - JailbreakChecker (SwiftUI app, deployment target 16.0)
   - JailbreakCheckerUIKit (legacy UIKit app, deployment target 13.0;
-    compiles Core/ + Engine/ + Detection/ + App/UIKit/ — no SwiftUI)
+    compiles Core/ + Engine/ + Detection/ + App/UIKit/ + App/UI/FogRenderer.swift
+    — no SwiftUI)
   - JailbreakCheckerTests (hosted unit test bundle)
 
 File lists are auto-discovered from the source tree so the project can
@@ -67,10 +68,14 @@ APP_SOURCES_ALL, APP_ASSETS, CORE_SOURCES, TEST_SOURCES = discover()
 # collide with the SwiftUI @main).
 APP_SOURCES = [f for f in APP_SOURCES_ALL
                if not f.startswith("App/UIKit/")]
-# Legacy UIKit target: its own interface layer plus the shared engine
-# and platform bindings. No SwiftUI-dependent file is compiled here.
+# Legacy UIKit target: its own interface layer plus the shared engine,
+# platform bindings, and the shared fog renderer. UIKitFogView.swift
+# drives FogRenderer directly, so the renderer MUST be compiled into this
+# target too (it lives under App/UI/ because the SwiftUI layer shares it).
+# No SwiftUI-dependent file is compiled here.
 UIKIT_APP_SOURCES = [f for f in APP_SOURCES_ALL
-                     if f.startswith(("App/Engine/", "App/Detection/", "App/UIKit/"))]
+                     if f.startswith(("App/Engine/", "App/Detection/", "App/UIKit/"))
+                     or f == "App/UI/FogRenderer.swift"]
 UIKIT_SOURCES = sorted(set(CORE_SOURCES + UIKIT_APP_SOURCES))
 
 ALL_FILES = sorted(set(APP_SOURCES_ALL + APP_ASSETS + CORE_SOURCES + TEST_SOURCES

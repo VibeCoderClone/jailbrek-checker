@@ -57,7 +57,15 @@ public enum FilesystemOverlayLogic {
             }
         }.count
 
-        if markers >= 2 || path.hasSuffix("TweakInject") {
+        // §6.3: ≥2 content markers validate the root. The TweakInject
+        // anchor is its own marker — but only when it actually holds
+        // something: a hiding tool can plant the bare directory name
+        // exactly like the empty-decoy pattern this check exists to
+        // defeat, so an empty TweakInject stays a decoy suspect.
+        if markers >= 2 {
+            return .strong(markers: markers, path: path)
+        }
+        if path.hasSuffix("TweakInject"), !children.isEmpty {
             return .strong(markers: markers, path: path)
         }
         return .decoySuspect(markers: markers, path: path)

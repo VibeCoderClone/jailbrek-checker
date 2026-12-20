@@ -17,12 +17,25 @@ import Foundation
 /// Options sheet). The reference page's "Simulate Detection" toggle is
 /// deliberately NOT carried over: this app must never fabricate results
 /// (App Store compliance + user requirement).
+///
+/// The two `*Checks` flags gate the heuristic probe families (PF-4 and
+/// PF-8). They default to OFF because neither technique is hardware-
+/// validated yet: both can in principle fire on a clean device (false
+/// positive) and neither has a calibrated prior. Users opt in from the
+/// Options sheet's Experimental section.
 public struct ScanOptions {
     /// Adds the two deep-scan steps (extended overlay sweep and
     /// tripwire re-verification).
     public var deepScan: Bool = false
     /// Shows the verbose per-probe log lines in the log box.
     public var verboseLogs: Bool = false
+    /// EXPERIMENTAL (PF-4): prologue-patch tripwires over libc entry
+    /// points. Branch-shaped prologues also occur in legitimate code,
+    /// so hits need corroboration.
+    public var tripwireChecks: Bool = false
+    /// EXPERIMENTAL (PF-8): task-level Mach exception-port self-
+    /// inspection. Presence-only and unvalidated on hardware.
+    public var exceptionPortChecks: Bool = false
 
     public init() {}
 }

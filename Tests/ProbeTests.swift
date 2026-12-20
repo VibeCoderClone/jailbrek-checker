@@ -55,6 +55,34 @@ final class ProbeTests: XCTestCase {
         })
     }
 
+    func testEmptyTweakInjectAnchorIsDowngraded() async {
+        // A hiding tool can plant the bare TweakInject directory name;
+        // an empty anchor must NOT be promoted to Strong (§6.3 decoy).
+        let env = Fixtures.stockDevice()
+        env.directories = ["/var/jb/Library/TweakInject"]
+        env.contents["/var/jb/Library/TweakInject"] = []
+        let outcome = await OverlayAnchorsModule().run(env: env,
+                                                       options: ScanOptions(),
+                                                       session: ScanSession())
+        XCTAssertTrue(outcome.evidence.contains {
+            $0.signalID == "fs.overlay.decoy_suspect" && $0.tier == .low
+        })
+        XCTAssertFalse(outcome.evidence.contains { $0.tier == .strong })
+    }
+
+    func testNonEmptyTweakInjectAnchorIsStrongEvidence() async {
+        let env = Fixtures.stockDevice()
+        env.directories = ["/var/jb/Library/TweakInject"]
+        env.contents["/var/jb/Library/TweakInject"] = ["libellekit.dylib"]
+        let outcome = await OverlayAnchorsModule().run(env: env,
+                                                       options: ScanOptions(),
+                                                       session: ScanSession())
+        XCTAssertEqual(outcome.result, .indicators)
+        XCTAssertTrue(outcome.evidence.contains {
+            $0.signalID == "fs.overlay.root" && $0.tier == .strong
+        })
+    }
+
     func testUnreadableAnchorMapsToUnknown() async {
         let env = Fixtures.stockDevice()
         env.directories = ["/var/jb"]
@@ -175,6 +203,22 @@ final class ProbeTests: XCTestCase {
         })
     }
 
+    func testPatchBeyondFirstWordIsDetected() async {
+        // A hook that preserves a stock-looking first instruction
+        // (pacibsp) and patches word[1] must still be detected now that
+        // the classifier checks every prologue word.
+        let env = Fixtures.stockDevice()
+        env.symbols = ["stat"]
+        env.prologues["stat"] = [0xD503_237F, 0x9400_0042, 0, 0]
+        let outcome = await TripwireModule(forceArchSupported: true).run(env: env,
+                                                 options: ScanOptions(),
+                                                 session: ScanSession())
+        XCTAssertEqual(outcome.result, .indicators)
+        XCTAssertTrue(outcome.evidence.contains {
+            $0.signalID == "tripwire.inline_hook" && $0.detail.contains("word[1]")
+        })
+    }
+
     func testStockPrologueIsClean() async {
         let env = Fixtures.stockDevice()
         env.symbols = Set(SignalCatalog.tripwireTargets)
@@ -210,14 +254,37 @@ final class ProbeTests: XCTestCase {
         })
     }
 
+    func testRecheckWithoutBaselineClassifiesCurrentPrologue() async {
+        // The base sweep never ran into this session (no snapshots), but
+        // the recheck CAN read the prologue and it is patched: the
+        // re-read must produce inline_hook evidence instead of silently
+        // passing because "there is nothing to diff against".
+        let env = Fixtures.stockDevice()
+        env.symbols = ["stat"]
+        env.prologues["stat"] = [0x1400_0011, 0, 0, 0]
+        let session = ScanSession()  // empty: no snapshots stored
+        let outcome = await TripwireRecheckModule(forceArchSupported: true).run(env: env,
+                                                        options: ScanOptions(),
+                                                        session: session)
+        XCTAssertEqual(outcome.result, .indicators)
+        XCTAssertTrue(outcome.evidence.contains {
+            $0.signalID == "tripwire.inline_hook" && $0.detail.contains("no baseline")
+        })
+    }
+
     func testTripwireClassificationTable() {
         // Direct table coverage, architecture-independent.
         XCTAssertNil(TripwireLogic.anomalyLabel(forWords: [0xD503_237F]))
-        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0x1400_0000]), "B")
-        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0x9400_0000]), "BL")
-        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD61F_0020]), "BR")
-        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD63F_0020]), "BLR")
-        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD420_0000]), "BRK")
+        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0x1400_0000])?.label, "B")
+        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0x9400_0000])?.label, "BL")
+        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD61F_0020])?.label, "BR")
+        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD63F_0020])?.label, "BLR")
+        XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD420_0000])?.label, "BRK")
+        // Beyond the first word: a stock entry word with a patched
+        // second word is reported with its word index.
+        let deep = TripwireLogic.anomalyLabel(forWords: [0xD503_237F, 0x9400_0042])
+        XCTAssertEqual(deep?.label, "BL")
+        XCTAssertEqual(deep?.offset, 1)
     }
 
     // MARK: PF-6 environment & mount
@@ -278,6 +345,85 @@ final class ProbeTests: XCTestCase {
                       "informational step must never produce scored evidence")
     }
 
+    func testAppIntegrityUnreadableBundleMapsToInconclusive() async {
+        // §6.6: a bundle path that fails to stat is "unknown", never
+        // evidence — the step reports inconclusive, not clean.
+        let env = Fixtures.stockDevice()
+        env.directories = []            // bundle path no longer stats
+        let outcome = await AppIntegrityModule().run(env: env,
+                                                     options: ScanOptions(),
+                                                     session: ScanSession())
+        XCTAssertEqual(outcome.result, .inconclusive)
+        XCTAssertTrue(outcome.evidence.isEmpty)
+    }
+
+    // MARK: PF-8 exception ports (app-original)
+
+    func testExceptionPortsAbsentOnStockDevice() async {
+        // Required stock-device guarantee: no task-level handler → no
+        // evidence, clean step.
+        let env = Fixtures.stockDevice()
+        let outcome = await ExceptionPortModule().run(env: env,
+                                                      options: ScanOptions(),
+                                                      session: ScanSession())
+        XCTAssertEqual(outcome.result, .clean)
+        XCTAssertTrue(outcome.evidence.isEmpty)
+    }
+
+    func testExceptionHandlerRegisteredIsStrongEvidence() async {
+        // ElleKit-class profile: BAD_ACCESS + BREAKPOINT handlers.
+        let env = Fixtures.stockDevice()
+        env.exceptionPortMasks = [ExceptionPortLogic.badAccessMask | ExceptionPortLogic.breakpointMask]
+        let outcome = await ExceptionPortModule().run(env: env,
+                                                      options: ScanOptions(),
+                                                      session: ScanSession())
+        XCTAssertEqual(outcome.result, .indicators)
+        XCTAssertEqual(outcome.evidence.count, 1)
+        let item = outcome.evidence.first
+        XCTAssertEqual(item?.signalID, "mach.exception_handler")
+        XCTAssertEqual(item?.correlationGroup, "exception_ports")
+        XCTAssertEqual(item?.tier, .strong)
+        XCTAssertTrue(item?.detail.contains("EXC_BAD_ACCESS") ?? false)
+        XCTAssertTrue(item?.detail.contains("EXC_BREAKPOINT") ?? false)
+    }
+
+    func testExceptionPortsUnreadableMapsToUnknown() async {
+        // §6.6: a failed Mach call maps to unknown (inconclusive),
+        // never to negative evidence.
+        let env = Fixtures.stockDevice()
+        env.exceptionPortMasks = nil
+        let outcome = await ExceptionPortModule().run(env: env,
+                                                      options: ScanOptions(),
+                                                      session: ScanSession())
+        XCTAssertEqual(outcome.result, .inconclusive)
+        XCTAssertTrue(outcome.evidence.isEmpty)
+    }
+
+    func testExceptionPortsGatedOnSimulator() async {
+        let env = Fixtures.stockDevice()
+        env.isSimulator = true
+        env.exceptionPortMasks = [ExceptionPortLogic.breakpointMask]
+        let outcome = await ExceptionPortModule().run(env: env,
+                                                      options: ScanOptions(),
+                                                      session: ScanSession())
+        XCTAssertEqual(outcome.result, .unavailable)
+        XCTAssertTrue(outcome.evidence.isEmpty)
+    }
+
+    func testExceptionPortClassificationTable() {
+        XCTAssertEqual(ExceptionPortLogic.classify(registeredMasks: nil), .unknown)
+        XCTAssertEqual(ExceptionPortLogic.classify(registeredMasks: []), .absent)
+        XCTAssertEqual(ExceptionPortLogic.classify(registeredMasks: [0x42]),
+                       .handler(mask: 0x42))
+        // Named bits + hex fallback for unnamed ones.
+        XCTAssertTrue(ExceptionPortLogic.maskDescription(ExceptionPortLogic.badAccessMask)
+                      .contains("EXC_BAD_ACCESS"))
+        XCTAssertTrue(ExceptionPortLogic.maskDescription(0x8000_0000).contains("0x"))
+        // Query mask covers every defined type 1..13.
+        XCTAssertEqual(ExceptionPortLogic.queriedMask, 0x3FFE)
+        XCTAssertEqual(ExceptionPortLogic.excTypesCount, 14)
+    }
+
     // MARK: Integration — the stock-device guarantee
 
     /// A fully stock mock device must yield zero evidence across every
@@ -292,6 +438,7 @@ final class ProbeTests: XCTestCase {
             MountIntegrityModule(),
             SchemeHandlerModule(),
             LoadedImageModule(),
+            ExceptionPortModule(),
             AppIntegrityModule(),
         ]
         var allEvidence: [Evidence] = []

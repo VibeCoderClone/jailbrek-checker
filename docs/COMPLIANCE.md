@@ -19,6 +19,7 @@ The app uses only documented public APIs; there are no private frameworks, no un
 | PF-4 tripwires | `dlsym` + reading own mapped text pages | OK, see note | `dlfcn` is a public surface; reading the process's own code pages needs no entitlement (report §6.4). **Behavioral note:** "scanning memory" language can attract reviewer scrutiny; the app description should say what it does plainly (see §6). |
 | PF-6 mount flags | `getfsstat` | OK | BSD public API; read-only enumeration of mount flags. |
 | PF-6 env marker | `ProcessInfo.environment` | OK | Own process environment. |
+| PF-8 exception-port audit | `task_get_exception_ports(mach_task_self_, …)` | OK, see note | Documented Mach API (`<mach/task.h>`, shipped in the SDK). Read-only inspection of the process's **own** task-level exception ports — no entitlement, no other process touched, nothing is installed or modified. Same self-inspection framing as PF-2/PF-4. **FP classes:** an attached debugger (Xcode/debugserver) and in-process crash-reporting SDKs register task-level handlers; this app ships neither. Simulator is gated. |
 | PF-7 App Attest | `DCAppAttestService.isSupported` only | OK | `DeviceCheck` framework, iOS 14+. This build performs **no** key generation or attestation calls (they are pointless without the server component and would burn DeviceCheck quota). |
 | Device facts | `sysctlbyname("hw.machine" / "kern.osversion" / "kern.osrelease")` | OK | Classic read-only sysctls. |
 
@@ -44,8 +45,9 @@ The app uses only documented public APIs; there are no private frameworks, no un
 
 ## 5. Simulator / deployment envelope
 
-- Deployment target iOS 16.0; SwiftUI APIs used are all iOS 16.0-vintage or earlier (see ARCHITECTURE §7 for the risk list).
-- Hardware-only probes (filesystem anchors, loaded images, tripwires, mount flags) are gated off on the Simulator at the report's instruction (§5.8); the app says so in its hint card rather than pretending to scan.
+- **SwiftUI target:** deployment target iOS 16.0; SwiftUI APIs used are all iOS 16.0-vintage or earlier (see ARCHITECTURE §7 for the risk list).
+- **UIKit target:** deployment target iOS 13.0 — the Swift Concurrency back-deployment floor — with the same detection core. The one iOS-14-only surface it touches (`DCAppAttestService`) is read behind an `@available(iOS 14.0, *)` gate and reports "unknown" below iOS 14.
+- Hardware-only probes (filesystem anchors, loaded images, tripwires, exception ports, mount flags) are gated off on the Simulator at the report's instruction (§5.8); the app says so in its hint card rather than pretending to scan.
 
 ## 6. Remaining risks and limitations (be honest in your listing)
 
@@ -55,6 +57,7 @@ The app uses only documented public APIs; there are no private frameworks, no un
 4. **No server-side backstop.** Without PF-7 attestation and evidence fusion, a fully instrumented client (Frida-class) can fake every client-side signal — the research doc is explicit that no client-only defense exists for that adversary (§5.6). This app is a *diagnostic utility*, not an anti-tamper product.
 5. **The generated Xcode project has not been built.** This environment has no macOS. The project file is cross-reference-validated and uses a conservative, long-stable format (objectVersion 56), and the Core compiles with Swift 6.0.3 — but the first Xcode build may surface small API drift in the UI layer. Budget an afternoon for first-build fixes before TestFlight.
 6. **App Attest capability not enabled.** Enabling DeviceCheck/App Attest in the developer portal is a distribution step, not a code change; the informational check degrades gracefully either way.
+7. **PF-8 exception-port profile is hardware-unvalidated.** The probe assumes a stock App Store process registers no task-level Mach exception handlers. An attached debugger and in-process crash-reporting SDKs (KSCrash-class) DO register handlers and will fire the probe — this app ships neither, but until a hardware validation pass runs, the signal ships at Strong tier (0.60, single-group gate caps it at Suspect) rather than Hard. Recalibrate via `SignalCatalog.priorOverrides` after the README's stock-device checklist pass.
 
 ## 7. What the review checklist looks like for this app
 
@@ -62,3 +65,4 @@ The app uses only documented public APIs; there are no private frameworks, no un
 - [ ] Privacy manifest (`PrivacyInfo.xcprivacy`): with no data collection and no required-reason APIs beyond Apple-default usage, a minimal manifest declaring "no tracking, no linked SDK data use" is appropriate for 2026 policy.
 - [ ] App Review notes: state plainly that the app performs read-only local checks of the device's own state, names the frameworks used (UIKit, MachO, DeviceCheck for a capability read), and performs no networking.
 - [ ] Test on a stock device: zero indicators expected (unit-tested against the mock stock profile; confirm on hardware).
+- [ ] Stock device, PF-8: "Exception-port audit" step reports *none registered at task level*. If it fires, check for an attached debugger or a crash-reporting SDK before treating it as a real finding.

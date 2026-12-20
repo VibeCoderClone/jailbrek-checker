@@ -34,7 +34,6 @@ final class RootViewController: UIViewController {
     private let scanCard = ScanCardView()
     private let progressSection = ProgressSectionView()
     private let scanButton = ScanButtonView()
-    private let finePrint = UILabel()
     private let footer = UIStackView(arrangedSubviews: [])
 
     /// Flexible spacers mirroring the two SwiftUI `Spacer(minLength: 6)`.
@@ -78,14 +77,14 @@ final class RootViewController: UIViewController {
         view.addSubview(container)
 
         footer.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for view in [progressSection, scanButton, finePrint] {
+        for view in [progressSection, scanButton] {
             footer.addArrangedSubview(view)
         }
         footer.axis = .vertical
         footer.alignment = .fill
         footer.spacing = 0
         footer.setCustomSpacing(14, after: progressSection)
-        footer.setCustomSpacing(13, after: scanButton)
+        footer.setCustomSpacing(0, after: scanButton)
         footer.translatesAutoresizingMaskIntoConstraints = false
 
         for subview in [topBar, statusRow, scanCard, footer] {
@@ -96,14 +95,8 @@ final class RootViewController: UIViewController {
             container.addLayoutGuide(guide)
         }
 
-        finePrint.numberOfLines = 0
-        finePrint.attributedText = NSAttributedString(
-            string: "All checks run locally on this device — no data leaves it.",
-            attributes: [
-                .font: UIFont.systemFont(ofSize: 11),
-                .foregroundColor: UIKitTheme.textFine,
-            ])
-        finePrint.textAlignment = .center
+        // "All checks run locally on this device" fine print removed by
+        // request (2025-12); the evidence sheet carries the same facts.
 
         NSLayoutConstraint.activate([
             // Fog covers the whole screen (ignoresSafeArea).

@@ -34,7 +34,9 @@ public enum SignalCatalog {
     /// A plausible jailbreak root contains at least two of these
     /// subtrees. Defeats the documented empty-decoy pattern where a
     /// hiding tool plants an empty /var/jb to satisfy naive probes
-    /// [Documented, ref 9].
+    /// [Documented, ref 9]. The TweakInject anchor (below) counts as a
+    /// marker in its own right, but only when it is non-empty — see
+    /// FilesystemOverlayLogic.classifyAnchor.
     public static let rootContentMarkers: [String] = ["usr", "Library", "basebin"]
 
     /// Legacy rootful artifacts — secondary set, low weight, aging
@@ -150,6 +152,15 @@ public enum SignalCatalog {
     /// JB_ROOT_PATH is the Dopamine injection marker [Documented, ref 10].
     public static let environmentMarkers: [String] = ["JB_ROOT_PATH"]
 
+    // MARK: - PF-8 Mach Exception-Port Probe (`exception_ports` group) — app-original
+
+    /// The kernel ABI constants for this probe live in
+    /// ExceptionPortLogic (they mirror mach/exception_types.h and are
+    /// not tunable data). The signal's tier is Strong (0.60, the
+    /// EvidenceTier default) with no per-signal override; the FP class
+    /// is documented in COMPLIANCE.md §2/§6 and the prior can be
+    /// retuned here once hardware validation data exists.
+
     // MARK: - Per-signal prior overrides (P6: catalog-overridable)
 
     /// Per-signal calibrated priors. The report's default calibration
@@ -182,5 +193,6 @@ public enum SignalCatalog {
         "tripwire":        "PF-4 · API tripwire (prologue patch classes)",
         "env_context":     "PF-6 · Environment markers & mount state (presence-only)",
         "attestation":     "PF-7 · App Attest backstop (informational in this build)",
+        "exception_ports": "PF-8 · Mach exception-port self-inspection (app-original)",
     ]
 }

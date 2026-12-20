@@ -5,13 +5,12 @@ A native iOS jailbreak-detection scanner built with **Swift**, implementing the 
 - **JailbreakChecker** (SwiftUI, iOS 16+) — the primary interface: a faithful native recreation of the supplied HTML reference design — animated fog canvas, glass scan card, step list, verbose log box, progress bar, and options sheet — with **no WebView and no simulated results**.
 - **JailbreakCheckerUIKit** (UIKit, iOS 13+) — the same design rendered with plain UIKit for older devices that cannot run the SwiftUI interface (which uses iOS 16 presentation APIs). No SwiftUI code is compiled into this target; the fog canvas, sheets, and step list are rebuilt with `CADisplayLink`, custom presentation controllers, and programmatic layout.
 
-> another vibecode garbage
 ---
 
 ## 1. Features
 
-- **Evidence-based scoring, not a boolean.** Every probe produces tiered evidence (Hard / Strong / Weak); a log-odds scorer combines it into a probability with an independence gate and four verdict bands (Clean / Suspect / Elevated / Hostile) — a faithful port of the research document's reference scorer (§6.2).
-- **Eight scan steps** (10 in Deep Scan) covering the probe families PF-1, PF-2, PF-3, PF-4, PF-6 and the informational PF-5/PF-7 surfaces:
+- **Evidence-based scoring, not a boolean.** Every probe produces tiered evidence (Hard / Strong / Weak); a log-odds scorer combines it into a probability with an independence gate and four verdict bands (Clean / Suspect / Elevated / Hostile) — a port of the research document's reference scorer (§6.2) with one documented fix: independent Weak signals combine into a union probability capped at the Suspect boundary instead of collapsing to the strongest single signal (see ARCHITECTURE §3).
+- **Seven scan steps by default** (up to 11 with Deep Scan and the Experimental toggles) covering the probe families PF-1, PF-2, PF-3, PF-6 and the informational PF-5/PF-7 surfaces. The two heuristic families whose reliability is not hardware-validated — PF-4 and PF-8 — are **Experimental toggles in the Options sheet, off by default**:
   | Step | Probe family | What it really does |
   |---|---|---|
   | Reading device state | PF-6 | Device facts + `JB_ROOT_PATH` launch-environment marker |
@@ -20,7 +19,8 @@ A native iOS jailbreak-detection scanner built with **Swift**, implementing the 
   | Root filesystem integrity | PF-6 | `getfsstat` mount flags (stock profile: read-only root) |
   | Scheme handlers | PF-3 | `canOpenURL` for 5 declared schemes with the two-hit rule |
   | Loaded-image audit | PF-2 | dyld image inventory vs. origin allowlist — foreign image = Hard evidence |
-  | Hook tripwires | PF-4 | dlsym + prologue byte inspection of libc/ObjC targets for B/BL/BR/BLR/BRK patch classes |
+  | Hook tripwires *(experimental)* | PF-4 | dlsym + prologue byte inspection of libc/ObjC targets for B/BL/BR/BLR/BRK patch classes |
+  | Exception-port audit *(experimental)* | PF-8 | Task-level Mach exception-handler audit; a registered handler is Strong evidence (app-original probe) |
   | App integrity & attestation | PF-7 (info) | Build/profile facts + App Attest capability; **never scored** (see COMPLIANCE) |
   | *Deep:* Extended overlay sweep | PF-1 | Rare-artifact table + dangling-symlink checks |
   | *Deep:* Tripwire re-verification | PF-4 | Diff of prologue snapshots → catches post-launch patching |
@@ -32,7 +32,7 @@ A native iOS jailbreak-detection scanner built with **Swift**, implementing the 
 
 ```
 JailbreakChecker/
-├── JailbreakChecker.xcodeproj/        # generated (scripts/gen_pbxproj.py)
+├── JailbreakChecker.xcodeproj/        # generated (tools/gen_pbxproj.py)
 ├── App/                               # iOS app target sources
 │   ├── JailbreakCheckerApp.swift      # entry point
 │   ├── ContentView.swift              # main screen (reference design)
@@ -43,7 +43,7 @@ JailbreakChecker/
 │   ├── UI/FogRenderer.swift           # native port of the fog canvas
 │   ├── UI/FogBackgroundView.swift     # 30 Hz backdrop, Reduce-Motion aware
 │   ├── UI/Components.swift            # top bar, steps, log box, progress, button
-│   ├── UI/OptionsSheet.swift          # Deep Scan / Verbose Logs
+│   ├── UI/OptionsSheet.swift          # scan-mode + Experimental toggles (icon rows)
 │   ├── UI/EvidenceSheet.swift         # verdict + per-signal findings
 │   ├── UIKit/                         # legacy UIKit target (iOS 13+, no SwiftUI)
 │   │   ├── UIKitAppMain.swift         # UIApplicationDelegate entry point
@@ -53,7 +53,7 @@ JailbreakChecker/
 │   │   ├── UIKitScanCard.swift        # hint / steps / log box card
 │   │   ├── UIKitProgressView.swift    # progress bar + captions
 │   │   ├── UIKitSheets.swift          # medium-height sheet presentation
-│   │   ├── UIKitOptionsSheet.swift    # Deep Scan / Verbose Logs
+│   │   ├── UIKitOptionsSheet.swift    # scan-mode + Experimental toggles (icon rows)
 │   │   ├── UIKitEvidenceSheet.swift   # verdict + per-signal findings
 │   │   └── UIKitRootViewController.swift  # main screen + engine binding
 │   └── Assets.xcassets/               # AppIcon + AccentColor
@@ -85,7 +85,7 @@ Requirements: **macOS 13+**, **Xcode 15+** (targets iOS 16.0 for the SwiftUI tar
 3. Set your signing team: *Signing & Capabilities → Team*, and change `PRODUCT_BUNDLE_IDENTIFIER` (`com.vibecoderclone.jailbrek-detector`, or `…-detector.uikit` for the legacy target) to an identifier under a bundle-ID you control (required for App Store/TestFlight distribution).
 4. Run on a **physical device** for meaningful results (⌘R). The Simulator runs the UI but hardware-only probes report `unavailable` by design (research §5.8) — the hint card in the app says so.
 
-Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 35 tests cover the scorer's worked examples from the research document, every probe module against a mock environment, and the stock-device guarantee.
+Unit tests: select the **JailbreakCheckerTests** scheme (or Product ▸ Test, ⌘U). 47 tests cover the scorer's worked examples from the research document, every probe module against a mock environment (including the PF-8 exception-port probe), and the stock-device guarantee.
 
 ## 4. Verification status — what was tested where
 
@@ -93,13 +93,13 @@ Be precise about the three states: *implemented*, *compiled*, *verified*.
 
 | Item | Status |
 |---|---|
-| Core detection logic (`Core/` + probes) | **Implemented, compiled, and verified**: type-checked and unit-tested with Swift 6.0.3 on Linux (`tools/verify-linux/sync-and-test.sh`) — **35/35 tests pass**, including the report's four worked scoring examples (re-run after the `AppModel` refactor) |
-| All 34 Swift files | **Implemented, syntax-verified**: `swiftc -parse` clean on all 31 `App/`+`Core/` files with Swift 6.0.3 on Linux (re-verified after the UIKit additions and the top-bar edit); Info.plist XML-validated. Note: Swift Concurrency is only back-deployable to iOS 13+ — devices on iOS 12 or older cannot run any build of this app |
+| Core detection logic (`Core/` + probes) | **Implemented, compiled, and verified**: type-checked and unit-tested with Swift 6.0.3 on Linux (`tools/verify-linux/sync-and-test.sh`) — **47/47 tests pass**, including the report's four worked scoring examples, the PF-8 exception-port probe, and the review fixes |
+| All 35 Swift files | **Implemented, syntax-verified**: `swiftc -parse` clean on all 32 `App/`+`Core/` files with Swift 6.0.3 on Linux (re-verified after the PF-8 probe and the review fixes); Info.plist XML-validated. Note: Swift Concurrency is only back-deployable to iOS 13+ — devices on iOS 12 or older cannot run any build of this app |
 | Fog renderer noise math | **Implemented and verified**: the pure noise core (perm table, hash chain, fbm, fillLayer alpha pipeline) runs on Linux via `tools/fog_math_verify.swift` — all 8 statistical checks pass (re-run after the UIKit port; the fog renderer is shared by both targets) |
-| Generated `.xcodeproj` | **Implemented and cross-reference-validated** (125 objects, all IDs resolve, all fileRefs exist, per-target source lists checked); **not built by Xcode in this environment** — no macOS available here |
+| Generated `.xcodeproj` | **Implemented and cross-reference-validated** (129 objects, all IDs resolve, all fileRefs exist, per-target source lists checked); **not built by Xcode in this environment** — no macOS available here |
 | SwiftUI UI layer, fog renderer, `LiveDeviceEnvironment` | **Implemented, parse-checked**; needs a real Xcode build. Risk areas are called out in `docs/ARCHITECTURE.md` §7 |
 | UIKit UI layer (`App/UIKit/`, legacy target) | **Implemented, parse-checked** (`swiftc -parse` clean); type-checking needs Xcode — build the `JailbreakCheckerUIKit` scheme. API choices are documented in `docs/ARCHITECTURE.md` §7 item 2 |
-| On-device behavior (jailbroken + stock devices), App Attest support matrix, scheme-declaration behavior | **Not verified** — requires physical hardware. Follow the checklist below |
+| On-device behavior (jailbroken + stock devices), App Attest support matrix, scheme-declaration behavior, **PF-8 stock-device exception-port profile** | **Not verified** — requires physical hardware. Follow the checklist below. For PF-8 specifically: Xcode debug sessions register task-level exception handlers and will fire the probe — disconnect the debugger for validation runs |
 
 ### Physical-device test checklist (recommended before release)
 
@@ -118,7 +118,7 @@ Be precise about the three states: *implemented*, *compiled*, *verified*.
 
 1. **No "Simulate Detection" toggle.** The reference page's demo toggle fabricates a positive result; a shipped scanner must never be able to fake findings.
 2. **No artificial scan pacing.** The HTML animates a fictional 8-step timeline; the app's scan completes as fast as the real probes do (millisecond-scale, research §6.6), with cooperative UI updates between steps.
-3. **Fine print inverted.** "All results are simulated locally" became "All checks run locally on this device — no data leaves it" because the app runs real probes.
+3. **Fine print inverted, then retired.** "All results are simulated locally" became "All checks run locally on this device — no data leaves it" because the app runs real probes; the footer line was later removed by request and the same facts now live in the idle hero brief and the evidence sheet's device facts.
 4. **Evidence sheet added.** Tapping the status row after a scan opens a detail sheet; the reference page had no equivalent, but the app needs somewhere to show tiered findings and applied scoring rules.
 5. **Top-bar icon removed.** The reference design (and the original SwiftUI port) placed a magnifying-glass badge left of the "Jailbreak Checker" title; the icon block was removed by request in both interface targets — the top bar is now title + subtitle + options button only.
 6. PF-5 (`csops`) and the write-probe/`fork()` checks from the research document are **omitted** (see `docs/COMPLIANCE.md` for the exact reasoning).

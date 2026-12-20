@@ -89,6 +89,12 @@ final class ScanEngine: ObservableObject {
 
     private var scanTask: Task<Void, Never>?
     private var scanStartDate: Date?
+    /// Identity of the currently-active scan. A stale task (Cancel
+    /// followed immediately by Check Again while a module is still
+    /// running) compares against this before every state write, so late
+    /// module completions can never mutate the newer scan's published
+    /// state (see execute's phase guards).
+    private var activeScanID = UUID()
 
     /// Status-row text for the current phase/verdict.
     var statusText: String {
@@ -140,6 +146,10 @@ final class ScanEngine: ObservableObject {
     /// steps are inserted inline: the extended overlay sweep after the
     /// anchor step, the tripwire re-verification after the tripwire
     /// step (the reference page inserts deep probes at fixed positions).
+    ///
+    /// The heuristic families (PF-4 tripwires, PF-8 exception ports)
+    /// are experimental (ScanOptions) and only join the plan when the
+    /// user opts in from the Options sheet.
     private func buildPlan() -> [any DetectionModule] {
         var plan: [any DetectionModule] = [
             EnvironmentProbeModule(),
@@ -153,15 +163,24 @@ final class ScanEngine: ObservableObject {
             MountIntegrityModule(),
             SchemeHandlerModule(),
             LoadedImageModule(),
-            TripwireModule(),
         ]
         plan.append(contentsOf: coreModules)
-        if options.deepScan {
-            plan.append(TripwireRecheckModule())
+        if options.tripwireChecks {
+            plan.append(TripwireModule())
+            if options.deepScan {
+                plan.append(TripwireRecheckModule())
+            }
+        }
+        if options.exceptionPortChecks {
+            plan.append(ExceptionPortModule())
         }
         plan.append(AppIntegrityModule())
         return plan
     }
+
+    /// Number of steps the next scan will run with the current options.
+    /// Drives the idle hero card's probe-count chip.
+    var plannedStepCount: Int { buildPlan().count }
 
     // MARK: Actions
 
@@ -171,6 +190,8 @@ final class ScanEngine: ObservableObject {
         scanTask?.cancel()
 
         phase = .running
+        let scanID = UUID()
+        activeScanID = scanID
         steps = []
         logs = []
         progress = 0
@@ -183,11 +204,17 @@ final class ScanEngine: ObservableObject {
         let session = ScanSession()
         scanStartDate = Date()
 
-        addLog("scan started" + (options.deepScan ? " · deep scan" : "") + (options.verboseLogs ? " · verbose" : ""),
+        var modeMarkers: [String] = []
+        if options.deepScan { modeMarkers.append("deep scan") }
+        if options.tripwireChecks { modeMarkers.append("tripwires") }
+        if options.exceptionPortChecks { modeMarkers.append("exception ports") }
+        if options.verboseLogs { modeMarkers.append("verbose") }
+        addLog("scan started" + (modeMarkers.isEmpty ? "" : " · " + modeMarkers.joined(separator: " · ")),
                level: .info)
 
         scanTask = Task { [weak self] in
-            await self?.execute(plan: plan, env: env, options: options, session: session)
+            await self?.execute(plan: plan, env: env, options: options, session: session,
+                                scanID: scanID)
         }
     }
 
@@ -211,61 +238,63 @@ final class ScanEngine: ObservableObject {
     private func execute(plan: [any DetectionModule],
                          env: any DeviceEnvironment,
                          options: ScanOptions,
-                         session: ScanSession) async {
+                         session: ScanSession,
+                         scanID: UUID) async {
         let totalWeight = plan.reduce(0.0) { $0 + $1.progressWeight }
         var completedWeight = 0.0
         var evidence: [Evidence] = []
         var outcomes: [ModuleOutcome] = []
         var deviceFacts: [String: String] = [:]
 
+        // A stale task must not touch the newer scan's state. Modules
+        // are non-throwing and never observe cancellation mid-run, so
+        // the only defenses are the phase/generation guards here.
+        let isStale = { [weak self] in
+            guard let self else { return true }
+            return self.phase != .running || self.activeScanID != scanID || Task.isCancelled
+        }
+
         for module in plan {
-            // Phase guard: covers both cooperative cancellation and the
-            // user resetting via the Cancel button mid-step (prevents
-            // stale rows from being appended after a reset).
-            guard phase == .running, !Task.isCancelled else { return }
+            // Phase guard: covers cooperative cancellation, the user
+            // resetting via Cancel mid-step, and a superseded scan.
+            guard !isStale() else { return }
             steps.append(StepDisplay(id: module.id,
                                      title: module.title,
                                      state: .pending,
                                      note: nil))
             currentStepLabel = module.title
             setStep(module.id, state: .running)
-            do {
-                let outcome = try await module.run(env: env,
-                                                   options: options,
-                                                   session: session)
-                outcomes.append(outcome)
-                evidence.append(contentsOf: outcome.evidence)
+            let outcome = await module.run(env: env,
+                                           options: options,
+                                           session: session)
+            // The module may have outlived its scan (Cancel + Check
+            // Again while it was running). Drop stale results BEFORE
+            // any published-state write.
+            guard !isStale() else { return }
+            outcomes.append(outcome)
+            evidence.append(contentsOf: outcome.evidence)
 
-                for line in outcome.logLines {
-                    addLog(line, level: logLevel(for: outcome.result, line: line))
-                }
-                if options.verboseLogs {
-                    for line in outcome.verboseLines {
-                        addLog(line, level: .verbose)
-                    }
-                }
-                if let note = outcome.note {
-                    addLog(note, level: .verbose)
-                }
-
-                let state: StepState
-                switch outcome.result {
-                case .clean: state = .done
-                case .indicators: state = .indicators
-                case .inconclusive: state = .inconclusive
-                case .unavailable: state = .unavailable
-                case .error: state = .error
-                }
-                setStep(module.id, state: state, note: outcome.note)
-            } catch is CancellationError {
-                return
-            } catch {
-                setStep(module.id, state: .error)
-                addLog("step failed: \(module.title) — \(error.localizedDescription)", level: .bad)
-                outcomes.append(ModuleOutcome(moduleID: module.id,
-                                              result: .error,
-                                              note: error.localizedDescription))
+            for line in outcome.logLines {
+                addLog(line, level: logLevel(for: outcome.result, line: line))
             }
+            if options.verboseLogs {
+                for line in outcome.verboseLines {
+                    addLog(line, level: .verbose)
+                }
+            }
+            if let note = outcome.note {
+                addLog(note, level: .verbose)
+            }
+
+            let state: StepState
+            switch outcome.result {
+            case .clean: state = .done
+            case .indicators: state = .indicators
+            case .inconclusive: state = .inconclusive
+            case .unavailable: state = .unavailable
+            case .error: state = .error
+            }
+            setStep(module.id, state: state, note: outcome.note)
 
             completedWeight += module.progressWeight
             progress = min(1, completedWeight / max(totalWeight, 0.1))
@@ -275,7 +304,7 @@ final class ScanEngine: ObservableObject {
             await Task.yield()
         }
 
-        if Task.isCancelled || phase != .running { return }
+        guard !isStale() else { return }
 
         // Scoring step — Layer 3 is pure and synchronous (§5.5).
         currentStepLabel = "Finishing up"
@@ -283,9 +312,15 @@ final class ScanEngine: ObservableObject {
 
         deviceFacts["Device"] = deviceSummary(env: env)
         deviceFacts["Simulator"] = env.isSimulator ? "yes" : "no"
-        deviceFacts["Scan mode"] = options.deepScan ? "deep scan" : "standard"
+        var modeFacts: [String] = [options.deepScan ? "deep scan" : "standard"]
+        if options.tripwireChecks { modeFacts.append("tripwires") }
+        if options.exceptionPortChecks { modeFacts.append("exception ports") }
+        deviceFacts["Scan mode"] = modeFacts.joined(separator: " + ")
         deviceFacts["Evidence items"] = String(evidence.count)
-        deviceFacts["Correlating groups"] = String(verdict.independentGroups)
+        // Verdict.independentGroups counts Strong-or-better groups only
+        // (the gate's corroborating set); Weak groups are documented in
+        // the verdict's applied rules.
+        deviceFacts["Independent groups (Strong+)"] = String(verdict.independentGroups)
 
         let duration = scanStartDate.map { Date().timeIntervalSince($0) } ?? 0
         let built = ScanReport(verdict: verdict,
@@ -335,13 +370,16 @@ final class ScanEngine: ObservableObject {
     }
 
     /// Summary lines from a module that produced evidence are red;
-    /// "absent"-style lines stay neutral so clean context does not
-    /// read as a finding.
+    /// "absent"-style and inventory-count lines stay neutral so clean
+    /// context does not read as a finding.
     private func logLevel(for result: ModuleResultKind, line: String) -> LogLevel {
         switch result {
         case .indicators:
             let lowered = line.lowercased()
-            return (lowered.contains("absent") || lowered.hasPrefix("  →")) ? .info : .bad
+            // Neutral context lines that can appear alongside evidence:
+            // per-path "absent" rows and the dyld inventory count.
+            let neutral = lowered.contains("absent") || lowered.contains("dyld inventory")
+            return neutral ? .info : .bad
         case .clean: return .ok
         case .inconclusive, .unavailable, .error: return .info
         }

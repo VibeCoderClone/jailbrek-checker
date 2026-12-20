@@ -29,8 +29,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let window = UIWindow(frame: UIScreen.main.bounds)
         window.rootViewController = RootViewController()
-        // The whole interface is dark by design (reference page
-        // #04060b); do not inherit the system scheme.
+        // The whole interface is dark by design (theme background
+        // #0b1226); do not inherit the system scheme.
         window.overrideUserInterfaceStyle = .dark
         window.makeKeyAndVisible()
         self.window = window

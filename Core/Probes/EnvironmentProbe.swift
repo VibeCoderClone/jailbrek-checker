@@ -163,14 +163,16 @@ public struct AppIntegrityModule: DetectionModule {
 
         // Sanity: the running bundle must exist. A missing bundle path
         // would indicate a deeply unusual environment — mapped to
-        // unknown, never scored.
+        // unknown (inconclusive), never scored (§6.6).
         let bundleOK = env.fileExists(env.appBundlePath)
         verbose.append("  → bundle path: \(env.appBundlePath) (\(bundleOK ? "stat OK" : "stat failed"))")
 
         return ModuleOutcome(moduleID: Self.moduleID,
-                             result: .clean,
+                             result: bundleOK ? .clean : .inconclusive,
                              logLines: logs,
                              verboseLines: verbose,
-                             note: "Informational step — produces no scored evidence (see COMPLIANCE.md).")
+                             note: bundleOK
+                                   ? "Informational step — produces no scored evidence (see COMPLIANCE.md)."
+                                   : "Bundle path unreadable — mapped to unknown (zero update).")
     }
 }

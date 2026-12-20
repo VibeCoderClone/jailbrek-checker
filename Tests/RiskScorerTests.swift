@@ -78,19 +78,38 @@ final class RiskScorerTests: XCTestCase {
         XCTAssertEqual(v.band, .clean)
     }
 
-    // Weak evidence alone never reaches a verdict band (§5.2:
-    // "corroborators only; never verdict-bearing alone").
-    func testWeakOnlyNeverVerdictBearing() {
+    // Weak evidence: a single Weak group is never verdict-bearing alone
+    // (§5.2) — Clean at 0.15 — but independent Weak groups accumulate
+    // as a union probability capped at the Suspect boundary (RiskScorer
+    // documented resolution b). A Weak-only scan can never exceed Suspect.
+    func testSingleWeakStaysClean() {
         let single = RiskScorer.score([evidence(group: "env_context", tier: .low)])
         XCTAssertEqual(single.band, .clean)
         XCTAssertEqual(single.score, 0.15, accuracy: 1e-9)
+    }
 
+    func testWeakUnionAccumulatesWithinSuspect() {
         let several = RiskScorer.score([
             evidence(group: "env_context", tier: .low),
             evidence(group: "file_api", tier: .low, signal: "fs.overlay.legacy"),
             evidence(group: "tripwire", tier: .low, signal: "tripwire.noise"),
         ])
-        XCTAssertEqual(several.band, .clean)
+        let expected = 1.0 - (1 - 0.15) * (1 - 0.15) * (1 - 0.15)
+        XCTAssertEqual(several.score, expected, accuracy: 1e-9)
+        XCTAssertEqual(several.band, .suspect)
+    }
+
+    func testWeakUnionCappedAtSuspectBoundary() {
+        var items: [Evidence] = []
+        let groups = ["env_context", "file_api", "tripwire",
+                      "url_scheme", "exception_ports", "dyld_inventory"]
+        for (index, group) in groups.enumerated() {
+            items.append(evidence(group: group, tier: .low,
+                                  signal: "weak.signal.\(index)"))
+        }
+        let v = RiskScorer.score(items)
+        XCTAssertEqual(v.score, RiskScorer.suspectCap, accuracy: 1e-9)
+        XCTAssertEqual(v.band, .suspect)
     }
 
     // Documented resolution (b): adding Weak corroboration must not

@@ -22,6 +22,7 @@
 		0000000061BA9833DD5DE0F9 /* RiskScorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D5357EEF3CC53D54 /* RiskScorer.swift */; };
 		00000000BE36DD1E7BF272AB /* SignalCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000009BC0B23D62E4084C /* SignalCatalog.swift */; };
 		000000004C3492B0306AC9B5 /* EnvironmentProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */; };
+		0000000062BFB5FF9269FF00 /* ExceptionPortProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003DE792144B05DD23 /* ExceptionPortProbe.swift */; };
 		00000000A5B3F12374A7D20D /* FilesystemOverlayProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */; };
 		00000000642B65CDF9DA8605 /* LoadedImagesProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003571A890F1248C4C /* LoadedImagesProbe.swift */; };
 		0000000019D586ED1DDD7765 /* SchemeHandlerProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */; };
@@ -33,6 +34,7 @@
 		00000000935A6B5006B25DA0 /* LiveDeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */; };
 		00000000E5F47226AE2091EE /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000083A97489C12BBBB0 /* AppModel.swift */; };
 		00000000D710291E1A4F4C39 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000773FB16A035E34F /* ScanEngine.swift */; };
+		0000000070C3EA2FBA5F464F /* FogRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FB5B33F13B3E34B1 /* FogRenderer.swift */; };
 		00000000ACA4AEF21258F696 /* UIKitAppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000694F2C70FEADAB8 /* UIKitAppMain.swift */; };
 		000000004BB869AD15FAA784 /* UIKitControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000007A6244BE482C3CDE /* UIKitControls.swift */; };
 		00000000C7ABA0E3EE7C38A8 /* UIKitEvidenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000DB38BBFA8149B1FE /* UIKitEvidenceSheet.swift */; };
@@ -47,6 +49,7 @@
 		00000000ED0C0B521E59CAA2 /* DeviceEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000F6EF892C229A1340 /* DeviceEnvironment.swift */; };
 		00000000F8E983AA55E79CE8 /* Evidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BC6733656D17B626 /* Evidence.swift */; };
 		000000003CA9D04BDE91C0D4 /* EnvironmentProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */; };
+		00000000ADBF439AEDC0B4D1 /* ExceptionPortProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003DE792144B05DD23 /* ExceptionPortProbe.swift */; };
 		0000000059F2B430B062C558 /* FilesystemOverlayProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */; };
 		0000000021A0F97B74C98F4E /* LoadedImagesProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000003571A890F1248C4C /* LoadedImagesProbe.swift */; };
 		00000000793D3486DCA91EE4 /* SchemeHandlerProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */; };
@@ -86,6 +89,7 @@
 		00000000F6EF892C229A1340 /* DeviceEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeviceEnvironment.swift"; sourceTree = "<group>"; };
 		00000000BC6733656D17B626 /* Evidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Evidence.swift"; sourceTree = "<group>"; };
 		00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EnvironmentProbe.swift"; sourceTree = "<group>"; };
+		000000003DE792144B05DD23 /* ExceptionPortProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExceptionPortProbe.swift"; sourceTree = "<group>"; };
 		000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FilesystemOverlayProbe.swift"; sourceTree = "<group>"; };
 		000000003571A890F1248C4C /* LoadedImagesProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LoadedImagesProbe.swift"; sourceTree = "<group>"; };
 		00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SchemeHandlerProbe.swift"; sourceTree = "<group>"; };
@@ -216,6 +220,7 @@
 			isa = PBXGroup;
 			children = (
 				00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */,
+				000000003DE792144B05DD23 /* ExceptionPortProbe.swift */,
 				000000003F58F05BCB38E446 /* FilesystemOverlayProbe.swift */,
 				000000003571A890F1248C4C /* LoadedImagesProbe.swift */,
 				00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */,
@@ -357,6 +362,7 @@
 				0000000061BA9833DD5DE0F9 /* RiskScorer.swift in Sources */,
 				00000000BE36DD1E7BF272AB /* SignalCatalog.swift in Sources */,
 				000000004C3492B0306AC9B5 /* EnvironmentProbe.swift in Sources */,
+				0000000062BFB5FF9269FF00 /* ExceptionPortProbe.swift in Sources */,
 				00000000A5B3F12374A7D20D /* FilesystemOverlayProbe.swift in Sources */,
 				00000000642B65CDF9DA8605 /* LoadedImagesProbe.swift in Sources */,
 				0000000019D586ED1DDD7765 /* SchemeHandlerProbe.swift in Sources */,
@@ -381,6 +387,7 @@
 				00000000935A6B5006B25DA0 /* LiveDeviceEnvironment.swift in Sources */,
 				00000000E5F47226AE2091EE /* AppModel.swift in Sources */,
 				00000000D710291E1A4F4C39 /* ScanEngine.swift in Sources */,
+				0000000070C3EA2FBA5F464F /* FogRenderer.swift in Sources */,
 				00000000ACA4AEF21258F696 /* UIKitAppMain.swift in Sources */,
 				000000004BB869AD15FAA784 /* UIKitControls.swift in Sources */,
 				00000000C7ABA0E3EE7C38A8 /* UIKitEvidenceSheet.swift in Sources */,
@@ -395,6 +402,7 @@
 				00000000ED0C0B521E59CAA2 /* DeviceEnvironment.swift in Sources */,
 				00000000F8E983AA55E79CE8 /* Evidence.swift in Sources */,
 				000000003CA9D04BDE91C0D4 /* EnvironmentProbe.swift in Sources */,
+				00000000ADBF439AEDC0B4D1 /* ExceptionPortProbe.swift in Sources */,
 				0000000059F2B430B062C558 /* FilesystemOverlayProbe.swift in Sources */,
 				0000000021A0F97B74C98F4E /* LoadedImagesProbe.swift in Sources */,
 				00000000793D3486DCA91EE4 /* SchemeHandlerProbe.swift in Sources */,

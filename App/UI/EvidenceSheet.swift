@@ -83,17 +83,26 @@ struct EvidenceSheet: View {
                     .foregroundColor(bandColor(verdict.band))
             }
 
-            Text("Risk score = P(jailbreak | evidence), combined across \(verdict.independentGroups) independent evidence group(s).")
+            Text("Risk score = P(jailbreak | evidence), combined across \(verdict.independentGroups) independent Strong-or-better evidence group(s) (Weak corroboration is documented in the rules below).")
                 .font(.system(size: 12))
                 .foregroundColor(AppTheme.textBody)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Scan duration \(String(format: "%.1f", report.duration)) s · \(report.options.deepScan ? "deep" : "standard") mode")
+            Text("Scan duration \(String(format: "%.1f", report.duration)) s · \(modeSummary)")
                 .font(.system(size: 11))
                 .foregroundColor(AppTheme.textFine)
         }
         .padding(16)
         .background(cardBackground)
+    }
+
+    /// Scan-mode summary line: base mode plus any experimental checks
+    /// that joined the plan, e.g. "deep mode + tripwires".
+    private var modeSummary: String {
+        var parts = [report.options.deepScan ? "deep mode" : "standard mode"]
+        if report.options.tripwireChecks { parts.append("tripwires") }
+        if report.options.exceptionPortChecks { parts.append("exception ports") }
+        return parts.joined(separator: " + ")
     }
 
     private func ruleList(_ rules: [String]) -> some View {
@@ -313,6 +322,7 @@ struct OutcomeCardView: View {
         case LoadedImageModule.moduleID: return LoadedImageModule().title
         case TripwireModule.moduleID: return TripwireModule().title
         case TripwireRecheckModule.moduleID: return TripwireRecheckModule().title
+        case ExceptionPortModule.moduleID: return ExceptionPortModule().title
         case AppIntegrityModule.moduleID: return AppIntegrityModule().title
         default: return moduleID
         }

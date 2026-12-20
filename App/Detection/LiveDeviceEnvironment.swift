@@ -62,7 +62,17 @@ final class LiveDeviceEnvironment: DeviceEnvironment {
         // Informational only in this build: scoring PF-7 requires the
         // server-side verification component, which this offline app
         // intentionally does not ship (see AppIntegrityModule).
-        appAttestSupported = DCAppAttestService.shared.isSupported
+        // DCAppAttestService is API_AVAILABLE(iOS 14.0); below iOS 14 the
+        // capability is "unknown" (nil), matching the protocol contract —
+        // required because this file also compiles into the iOS 13.0
+        // UIKit target.
+        let attest: Bool?
+        if #available(iOS 14.0, *) {
+            attest = DCAppAttestService.shared.isSupported
+        } else {
+            attest = nil
+        }
+        appAttestSupported = attest
     }
 
     // MARK: Filesystem surfaces
@@ -158,6 +168,45 @@ final class LiveDeviceEnvironment: DeviceEnvironment {
             words.append(raw.load(fromByteOffset: offset, as: UInt32.self))
         }
         return words
+    }
+
+    // MARK: Mach exception ports (PF-8)
+
+    func taskExceptionPortMasks() -> [UInt32]? {
+        // Slot count = EXC_TYPES_COUNT (14, mach/exception_types.h; the
+        // C macro does not import into Swift). Query mask = every
+        // defined exception type 1..13 = EXC_MASK_ALL ∪ EXC_MASK_CRASH ∪
+        // EXC_MASK_CORPSE_NOTIFY (EXC_MASK_MACHINE is 0 on arm64/x86_64).
+        let excTypesCount = ExceptionPortLogic.excTypesCount
+        var masks = [exception_mask_t](repeating: 0, count: excTypesCount)
+        var masksCount = mach_msg_type_number_t(0)
+        var handlers = [exception_handler_t](repeating: 0, count: excTypesCount)
+        var behaviors = [exception_behavior_t](repeating: 0, count: excTypesCount)
+        var flavors = [thread_state_flavor_t](repeating: 0, count: excTypesCount)
+
+        // Read-only, self-referential Mach call: returns the task-level
+        // exception ports of THIS process. Public API, no entitlement
+        // (see COMPLIANCE.md §2, PF-8).
+        let kr = task_get_exception_ports(mach_task_self_,
+                                          ExceptionPortLogic.queriedMask,
+                                          &masks,
+                                          &masksCount,
+                                          &handlers,
+                                          &behaviors,
+                                          &flavors)
+        guard kr == KERN_SUCCESS else {
+            // §6.6: unmappable failure → nil → unknown, never evidence.
+            return nil
+        }
+
+        var registered: [UInt32] = []
+        registered.reserveCapacity(Int(masksCount))
+        for i in 0..<Int(masksCount) {
+            if handlers[i] != 0 {
+                registered.append(masks[i])
+            }
+        }
+        return registered
     }
 
     // MARK: Root filesystem state

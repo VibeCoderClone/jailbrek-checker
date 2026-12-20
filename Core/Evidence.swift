@@ -29,7 +29,10 @@ public enum EvidenceTier: Int, Codable, Comparable {
     /// device, given that it fired on real hardware.
     /// - Hard 0.90: near-zero false-positive class (§5.2).
     /// - Strong 0.60: high precision, narrow known FP classes.
-    /// - Low 0.15: corroborator only — never verdict-bearing alone.
+    /// - Low 0.15: corroborator. A single Weak group is never
+    ///   verdict-bearing alone (§5.2), but independent Weak groups
+    ///   combine into a union probability capped at the Suspect
+    ///   boundary (see RiskScorer's documented resolution b).
     public var defaultPrior: Double {
         switch self {
         case .low: return 0.15

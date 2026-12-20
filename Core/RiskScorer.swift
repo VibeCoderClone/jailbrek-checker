@@ -2,18 +2,18 @@
 //  RiskScorer.swift
 //  JailbreakChecker
 //
-//  Confidence scoring for Project Credence — faithful port of the
-//  reference implementation in ios-jailbreak-detection-research.md §6.2
+//  Confidence scoring for Project Credence — port of the reference
+//  implementation in ios-jailbreak-detection-research.md §6.2
 //  ("RiskScorer.swift"):
 //
 //    1. Group aggregation: strongest item per correlation group
 //       (max-per-group — redundant hits inside one mechanism family do
 //       not buy independent risk).
-//    2. Log-odds combination: S = Σ_g logit(w(m_g)); each group's
-//       contribution is the tier prior (catalog-overridable per signal).
+//    2. Log-odds combination over positive-calibrated groups; Weak
+//       groups enter through a union probability (see b).
 //    3. Independence gate: with fewer than two corroborating groups the
 //       score is capped at `suspectCap` (0.50), lifted to `hardCap`
-//       (0.80) when a Hard-tier item is present.
+//       (0.80) when a Hard-calibrated item (prior ≥ 0.90) is present.
 //    4. Verdict bands: Clean <0.20 / Suspect 0.20-0.50 /
 //       Elevated 0.50-0.80 / Hostile >0.80.
 //
@@ -23,15 +23,25 @@
 //    a. Empty evidence → score 0.0, Clean. The report's formula starts
 //       from zero log-odds, which would map "no observations" to 0.5.
 //       A scanner with zero evidence must report Clean.
-//    b. §5.4 PF-6 says environment markers have "zero negative power",
-//       but summing raw logits lets Weak priors (< 0.5 → negative
-//       logits) *subtract* from a positive sum. Weak corroboration
-//       therefore contributes zero to the sum; when only Weak groups
-//       exist the score reflects the strongest single Weak
-//       observation. This preserves every worked example in §6.2's
-//       sanity check and keeps the band boundary mapping
-//       (gate-capped 0.50 → Suspect, gate-capped 0.80 → Elevated)
-//       consistent with the report's own worked examples.
+//    b. Weak evidence combines as a union, not a subtraction.
+//       §5.4 PF-6 says presence-only checks have "zero negative power":
+//       raw logits of Weak priors (< 0.5) are negative and would
+//       *subtract* from a positive sum. The rules as shipped:
+//       - When Strong/Hard-calibrated groups exist, the Weak union
+//         contributes max(logit(W), 0) — zero unless ≥ 5 independent
+//         Weak groups push the union past 0.50. Weak corroboration
+//         never lowers a positive score.
+//       - When ONLY Weak groups exist, the score is the union
+//         probability W = 1 − Π_g(1 − w_g), capped at `suspectCap`:
+//         one Weak group stays Clean (0.15 — a lone corroborator is
+//         never verdict-bearing alone, §5.2), two or three accumulate
+//         into Suspect (≈0.28 / ≈0.39), five or more cap at 0.50.
+//         The independence gate keeps every Weak-only verdict inside
+//         the Suspect band.
+//       This fixes the false-negative bias of collapsing all Weak
+//       signals to max() while preserving every worked example in
+//       §6.2's sanity check and the gate-boundary mapping
+//       (capped 0.50 → Suspect, capped 0.80 → Elevated).
 //
 
 import Foundation
@@ -87,64 +97,78 @@ public enum RiskScorer {
 
         // 2. Log-odds combination of group-level observations.
         //
-        //    Zero negative power (§5.4 PF-6: "Presence-only checks with
-        //    zero negative power"): Weak-tier priors are < 0.5, so their
-        //    raw logits are negative and would *subtract* from a
-        //    positive sum. Weak corroboration therefore contributes
-        //    zero to the sum instead; when no group is Strong-or-better
-        //    the score reflects the strongest single Weak observation
-        //    ("corroborators never verdict-bearing alone", §5.2). This
-        //    realizes §5.3's "floored/capped to keep the scale stable"
-        //    while preserving every worked example in §6.2.
-        let logits = strongestPrior.values.map { logit($0) }
-        let positives = logits.filter { $0 > 0 }
+        //    Positive-calibrated groups (prior ≥ 0.5) sum their logits.
+        //    Weak groups (prior < 0.5) combine into a union probability
+        //    W = 1 − Π(1 − w_g) capped at the suspect boundary:
+        //    - Weak-only evidence scores W directly (0.15 / 0.28 / 0.39
+        //      for one/two/three independent Weak groups — capped 0.50).
+        //    - Mixed evidence takes max(logit(W), 0): zero negative
+        //      power (§5.4 PF-6) — Weak corroboration never subtracts.
+        let positivePriors = strongestPrior.values.filter { $0 >= 0.5 }
+        let weakPriors = strongestPrior.values.filter { $0 < 0.5 }
+        let positiveLogits = positivePriors.map { logit($0) }
+
         var combined: Double
-        if positives.isEmpty {
-            combined = logits.max() ?? 0.0
-            if logits.count > 1 {
-                appliedRules.append("Only Weak-tier groups present: corroborators cannot raise the verdict (§5.2), so the score reflects the strongest single observation.")
+        if positiveLogits.isEmpty {
+            // Weak-only: union probability of the independent Weak groups.
+            let union = weakPriors.reduce(1.0) { $0 * (1 - $1) }
+            let weakUnionScore = min(1 - union, suspectCap)
+            combined = logit(weakUnionScore)
+            if weakPriors.count > 1 {
+                appliedRules.append("Only Weak-tier groups present: \(weakPriors.count) independent Weak groups combine into a union probability capped at 0.50 (§5.2 single-corroborator rule still holds — see RiskScorer header).")
             }
         } else {
-            combined = positives.reduce(0.0, +)
-            if positives.count < logits.count {
-                appliedRules.append("Weak-tier corroboration contributes zero to the sum (PF-6 zero negative power, §5.4).")
+            // Zero negative power: the Weak union may lift, never lower.
+            var weakContribution = 0.0
+            if !weakPriors.isEmpty {
+                let union = weakPriors.reduce(1.0) { $0 * (1 - $1) }
+                weakContribution = max(logit(min(1 - union, suspectCap)), 0)
+            }
+            combined = positiveLogits.reduce(0.0, +) + weakContribution
+            if weakContribution > 0 {
+                appliedRules.append("Weak-tier union lifts the score (PF-6 zero negative power floors its contribution at zero otherwise, §5.4).")
             }
         }
         combined = min(max(combined, logitSumFloor), logitSumCeiling)
         let preGateScore = sigmoid(combined)
         var score = preGateScore
 
-        // 3. Independence gate (P2).
+        // 3. Independence gate (P2). Gate inputs are prior-based so a
+        //    catalog override is authoritative over the tier label: a
+        //    group corroborates when its effective prior is ≥ Strong's
+        //    0.60, and lifts the cap when it is ≥ Hard's 0.90.
         let strongGroups = strongestPrior.values.filter {
             $0 >= EvidenceTier.strong.defaultPrior
         }.count
-        let hasHard = strongest.values.contains { $0.tier == .hard }
+        let hasHard = strongestPrior.values.contains {
+            $0 >= EvidenceTier.hard.defaultPrior
+        }
+        var gateCap: Double?
         var gateBand: CredenceBand?
         if strongGroups < 2 {
             if hasHard {
-                if preGateScore > hardCap {
-                    appliedRules.append("Independence gate: \(strongGroups) corroborating group(s) < 2 with a Hard item present — score capped at 0.80 (§5.3 step 3).")
-                }
-                score = min(score, hardCap)
+                gateCap = hardCap
                 gateBand = .elevated
             } else {
-                if preGateScore > suspectCap {
-                    appliedRules.append("Independence gate: \(strongGroups) corroborating group(s) < 2, no Hard item — score capped at 0.50 (§5.3 step 3).")
-                }
-                score = min(score, suspectCap)
+                gateCap = suspectCap
                 gateBand = .suspect
             }
+            if preGateScore > gateCap! {
+                appliedRules.append("Independence gate: \(strongGroups) corroborating group(s) < 2\(hasHard ? " with a Hard-calibrated item present — score capped at 0.80" : ", no Hard item — score capped at 0.50") (§5.3 step 3).")
+            }
+            score = min(score, gateCap!)
         }
 
         // 4. Band mapping.
-        //    - When the gate capped the score, the capped value sits
-        //      exactly ON a band boundary, and §6.2's sanity check names
-        //      the band directly (capped 0.50 → Suspect, capped 0.80 →
-        //      Elevated), so the gate band wins.
+        //    - When the gate binds (pre-gate score ≥ its cap), the value
+        //      sits ON a band boundary and §6.2's sanity check names the
+        //      band directly (capped 0.50 → Suspect, capped 0.80 →
+        //      Elevated), so the gate band wins. Binding at equality
+        //      matters for the Weak union, which caps at exactly 0.50.
         //    - Uncapped scores map by thresholds; Hostile additionally
         //      requires ≥2 independent groups (§5.2).
         let band: CredenceBand
-        if let gateBand, preGateScore > score {
+        if let gateCap, let gateBand, preGateScore >= gateCap {
             band = gateBand
         } else {
             switch score {

@@ -118,3 +118,21 @@ struct PressableButtonStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
+
+// MARK: - Liquid Glass helpers
+
+extension View {
+    /// iOS 26 Liquid Glass surface; falls back to the flat translucent
+    /// card look on earlier OS versions (the app targets iOS 16).
+    @ViewBuilder
+    func liquidGlass<S: Shape>(in shape: S,
+                               fallbackFill: Color = Color.white.opacity(0.05),
+                               fallbackBorder: Color = Color.white.opacity(0.07)) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: shape)
+        } else {
+            self.background { shape.fill(fallbackFill) }
+                .overlay { shape.strokeBorder(fallbackBorder, lineWidth: 1) }
+        }
+    }
+}

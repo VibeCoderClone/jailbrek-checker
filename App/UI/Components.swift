@@ -68,6 +68,7 @@ struct StatusRowView: View {
         }
     }
 
+    /// Liquid Glass capsule (iOS 26) / translucent pill (earlier OS).
     private var content: some View {
         HStack(spacing: 10) {
             DotView(kind: kind,
@@ -82,7 +83,11 @@ struct StatusRowView: View {
                     .foregroundColor(AppTheme.textMuted)
             }
         }
-        .contentShape(Rectangle())
+        .padding(.init(top: 10, leading: 16, bottom: 10, trailing: 14))
+        .liquidGlass(in: Capsule(),
+                     fallbackFill: AppTheme.cardSurface,
+                     fallbackBorder: AppTheme.cardBorder)
+        .contentShape(Capsule())
     }
 }
 
@@ -140,8 +145,9 @@ struct ScanCardView: View {
     let logs: [LogEntry]
     let showSteps: Bool
     let showLogs: Bool
-    let phase: ScanEngine.Phase
     let isSimulatorHint: Bool
+    /// Planned step count for the idle hero card's probe chip.
+    let probeCount: Int
     let maxHeight: CGFloat
 
     var body: some View {
@@ -153,7 +159,8 @@ struct ScanCardView: View {
                         .padding(.init(top: 4, leading: 12, bottom: 12, trailing: 12))
                 }
             } else {
-                HintRowView(isSimulatorHint: isSimulatorHint)
+                HeroIdleView(probeCount: probeCount,
+                             isSimulatorHint: isSimulatorHint)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,6 +180,7 @@ struct ScanCardView: View {
     }
 }
 
+/// The old one-line hint, kept for reference in git history.
 struct HintRowView: View {
     let isSimulatorHint: Bool
 
@@ -191,6 +199,106 @@ struct HintRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.init(top: 16, leading: 18, bottom: 16, trailing: 18))
+    }
+}
+
+// MARK: - Idle hero card
+
+struct HeroIdleView: View {
+    let probeCount: Int
+    let isSimulatorHint: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var ringRotating = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            emblem
+
+            VStack(spacing: 6) {
+                Text(isSimulatorHint ? "Simulator detected" : "Ready when you are")
+                    .font(.system(size: 16, weight: .semibold))
+                    .tracking(-0.1)
+                    .foregroundColor(AppTheme.textPrimary)
+                Text(brief)
+                    .font(.system(size: 13))
+                    .lineSpacing(3)
+                    .foregroundColor(AppTheme.textBody)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            }
+
+            HStack(spacing: 8) {
+                chip(icon: "scope", label: "\(probeCount) probes")
+                chip(icon: "lock.shield", label: "read-only")
+                chip(icon: "bolt", label: "sub-second")
+            }
+        }
+        .padding(.init(top: 26, leading: 18, bottom: 24, trailing: 18))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var brief: String {
+        isSimulatorHint
+        ? "Hardware-only probes are gated off here (§5.8), so most steps will report unavailable. Run on a physical device for a meaningful scan."
+        : "Sweeps the filesystem, dyld inventory, scheme handlers and environment for jailbreak signatures. Nothing is installed, modified, or sent anywhere."
+    }
+
+    // Emblem: slow-rotating dashed ring around a glass shield disc.
+    private var emblem: some View {
+        ZStack {
+            Circle()
+                .stroke(AppTheme.cardBorder, style: StrokeStyle(lineWidth: 1.5, dash: [2, 5]))
+                .frame(width: 106, height: 106)
+                .rotationEffect(.degrees(ringRotating ? 360 : 0))
+            emblemDisc
+        }
+        .frame(width: 118, height: 118)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 26).repeatForever(autoreverses: false)) {
+                ringRotating = true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emblemDisc: some View {
+        if #available(iOS 26.0, *) {
+            shieldIcon
+                .frame(width: 84, height: 84)
+                .glassEffect(.regular, in: Circle())
+        } else {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 84, height: 84)
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .overlay(shieldIcon)
+                .shadow(color: AppTheme.stateRunningIcon.opacity(0.22), radius: 16)
+        }
+    }
+
+    private var shieldIcon: some View {
+        Image(systemName: "shield.lefthalf.filled")
+            .font(.system(size: 32, weight: .medium))
+            .foregroundStyle(LinearGradient(colors: [Color(hex: 0x5AC8FA), Color(hex: 0x0A84FF)],
+                                            startPoint: .top, endPoint: .bottom))
+    }
+
+    private func chip(icon: String, label: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(Color(hex: 0x6FB6F0))
+            Text(label)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(AppTheme.textMuted)
+        }
+        .padding(.init(top: 6, leading: 10, bottom: 6, trailing: 10))
+        .background(Capsule().fill(Color.white.opacity(0.06)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 }
 
@@ -419,45 +527,67 @@ struct ScanButtonView: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                switch mode {
-                case .start:
-                    Image(systemName: "magnifyingglass")
-                    Text("Start Scan")
-                case .cancel:
-                    Image(systemName: "stop.fill")
-                    Text("Cancel")
-                case .again:
-                    Image(systemName: "arrow.clockwise")
-                    Text("Check Again")
+        Group {
+            if #available(iOS 26.0, *) {
+                // Liquid Glass prominent button — the system blurs the
+                // fog background through the tinted glass.
+                Button(action: action) { buttonLabel }
+                    .buttonStyle(.glassProminent)
+                    .tint(glassTint)
+                    .controlSize(.large)
+            } else {
+                Button(action: action) {
+                    buttonLabel
+                        .frame(maxWidth: .infinity)
+                        .frame(height: AppTheme.buttonHeight)
+                        .background(
+                            RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
+                                .fill(isCancel
+                                      ? LinearGradient(colors: [AppTheme.cancelButtonTop,
+                                                                AppTheme.cancelButtonBottom],
+                                                       startPoint: .top, endPoint: .bottom)
+                                      : LinearGradient(colors: [AppTheme.buttonGradientTop,
+                                                                AppTheme.buttonGradientBottom],
+                                                       startPoint: .top, endPoint: .bottom))
+                        )
+                        .shadow(color: isCancel ? .clear : AppTheme.buttonGradientBottom.opacity(0.55),
+                                radius: 14, y: 12)
                 }
+                .buttonStyle(PressableButtonStyle())
             }
-            .font(.system(size: 17, weight: .semibold))
-            .tracking(-0.1)
-            .foregroundColor(.white)
-            .imageScale(.medium)
-            .frame(maxWidth: .infinity)
-            .frame(height: AppTheme.buttonHeight)
-            .background(
-                RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
-                    .fill(isCancel
-                          ? LinearGradient(colors: [AppTheme.cancelButtonTop,
-                                                    AppTheme.cancelButtonBottom],
-                                           startPoint: .top, endPoint: .bottom)
-                          : LinearGradient(colors: [AppTheme.buttonGradientTop,
-                                                    AppTheme.buttonGradientBottom],
-                                           startPoint: .top, endPoint: .bottom))
-            )
-            .shadow(color: isCancel ? .clear : AppTheme.buttonGradientBottom.opacity(0.55),
-                    radius: 14, y: 12)
         }
-        .buttonStyle(PressableButtonStyle())
+        .frame(maxWidth: .infinity)
+        .frame(height: AppTheme.buttonHeight)
         .animation(.easeOut(duration: 0.15), value: mode)
         .accessibilityLabel(accessibilityText)
     }
 
     private var isCancel: Bool { mode == .cancel }
+
+    /// Glass tint: deep blue for scan actions, subdued gray for cancel.
+    private var glassTint: Color {
+        isCancel ? Color(hex: 0x3A4150) : Color(hex: 0x0A6BE0)
+    }
+
+    private var buttonLabel: some View {
+        HStack(spacing: 9) {
+            switch mode {
+            case .start:
+                Image(systemName: "magnifyingglass")
+                Text("Start Scan")
+            case .cancel:
+                Image(systemName: "stop.fill")
+                Text("Cancel")
+            case .again:
+                Image(systemName: "arrow.clockwise")
+                Text("Check Again")
+            }
+        }
+        .font(.system(size: 17, weight: .semibold))
+        .tracking(-0.1)
+        .foregroundColor(.white)
+        .imageScale(.medium)
+    }
 
     private var accessibilityText: String {
         switch mode {

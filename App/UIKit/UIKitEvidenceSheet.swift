@@ -135,7 +135,7 @@ final class EvidenceSheetViewController: UIViewController {
         let explanation = UILabel()
         explanation.numberOfLines = 0
         explanation.attributedText = NSAttributedString(
-            string: "Risk score = P(jailbreak | evidence), combined across \(verdict.independentGroups) independent evidence group(s).",
+            string: "Risk score = P(jailbreak | evidence), combined across \(verdict.independentGroups) independent Strong-or-better evidence group(s) (Weak corroboration is documented in the rules below).",
             attributes: [
                 .font: UIFont.systemFont(ofSize: 12),
                 .foregroundColor: UIKitTheme.textBody,
@@ -491,6 +491,7 @@ final class OutcomeCardView: UIView {
         case LoadedImageModule.moduleID: return LoadedImageModule().title
         case TripwireModule.moduleID: return TripwireModule().title
         case TripwireRecheckModule.moduleID: return TripwireRecheckModule().title
+        case ExceptionPortModule.moduleID: return ExceptionPortModule().title
         case AppIntegrityModule.moduleID: return AppIntegrityModule().title
         default: return moduleID
         }
