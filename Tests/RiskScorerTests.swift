@@ -51,7 +51,9 @@ final class RiskScorerTests: XCTestCase {
             evidence(group: "file_api", tier: .strong),
             evidence(group: "url_scheme", tier: .strong),
         ])
-        XCTAssertEqual(v.score, RiskScorer.sigmoid(2 * RiskScorer.logit(0.60)),
+        let strongLogit: Double = RiskScorer.logit(0.60)
+        let expected: Double = RiskScorer.sigmoid(2 * strongLogit)
+        XCTAssertEqual(v.score, expected,
                        accuracy: 1e-9)
         XCTAssertGreaterThan(v.score, 0.50)
         XCTAssertLessThan(v.score, 0.80)
@@ -65,7 +67,10 @@ final class RiskScorerTests: XCTestCase {
             evidence(group: "dyld_inventory", tier: .hard),
             evidence(group: "url_scheme", tier: .strong),
         ])
-        XCTAssertEqual(v.score, RiskScorer.sigmoid(RiskScorer.logit(0.90) + RiskScorer.logit(0.60)),
+        let hardLogit: Double = RiskScorer.logit(0.90)
+        let strongLogit: Double = RiskScorer.logit(0.60)
+        let expected: Double = RiskScorer.sigmoid(hardLogit + strongLogit)
+        XCTAssertEqual(v.score, expected,
                        accuracy: 1e-9)
         XCTAssertEqual(v.band, .hostile)
         XCTAssertGreaterThanOrEqual(v.independentGroups, 2)
@@ -94,7 +99,9 @@ final class RiskScorerTests: XCTestCase {
             evidence(group: "file_api", tier: .low, signal: "fs.overlay.legacy"),
             evidence(group: "tripwire", tier: .low, signal: "tripwire.noise"),
         ])
-        let expected = 1.0 - (1 - 0.15) * (1 - 0.15) * (1 - 0.15)
+        let weakPrior: Double = 0.15
+        let missProbability: Double = 1 - weakPrior
+        let expected: Double = 1.0 - missProbability * missProbability * missProbability
         XCTAssertEqual(several.score, expected, accuracy: 1e-9)
         XCTAssertEqual(several.band, .suspect)
     }
@@ -151,8 +158,17 @@ final class RiskScorerTests: XCTestCase {
             evidence(group: "mount_state", tier: .low, signal: "weak.5"),
             evidence(group: "extra_context", tier: .low, signal: "weak.6"),
         ])
-        let expected = RiskScorer.sigmoid(
-            2 * RiskScorer.logit(0.60) + RiskScorer.logit(1.0 - pow(0.85, 6)))
+        // Split into explicitly typed sub-expressions: the original
+        // one-liner nested `pow(0.85, 6)` (an overloaded function whose
+        // bare literals multiply candidate types: Double/Float/Decimal)
+        // inside chained static calls, and Xcode's type checker exceeded
+        // its budget on it ("unable to type-check this expression in
+        // reasonable time"). The arithmetic is unchanged.
+        let strongLogit: Double = RiskScorer.logit(0.60)
+        let weakMissProbability: Double = 0.85  // 1 - 0.15 Weak prior
+        let weakUnion: Double = 1.0 - pow(weakMissProbability, 6)
+        let weakLift: Double = RiskScorer.logit(weakUnion)
+        let expected: Double = RiskScorer.sigmoid(2 * strongLogit + weakLift)
         XCTAssertGreaterThan(lifted.score, twoStrong.score,
                              "six independent Weak groups must lift a positive score")
         XCTAssertEqual(lifted.score, expected, accuracy: 1e-9)
@@ -186,10 +202,10 @@ final class RiskScorerTests: XCTestCase {
     // Catalog prior override: the decoy-suspect signal uses its
     // catalog prior, not the tier default.
     func testCatalogPriorOverrideApplied() {
-        XCTAssertEqual(SignalCatalog.prior(for: "fs.overlay.decoy_suspect", tier: .low),
-                       0.10, accuracy: 1e-12)
-        XCTAssertEqual(SignalCatalog.prior(for: "fs.overlay.root", tier: .strong),
-                       EvidenceTier.strong.defaultPrior, accuracy: 1e-12)
+        let decoyPrior: Double = SignalCatalog.prior(for: "fs.overlay.decoy_suspect", tier: .low)
+        XCTAssertEqual(decoyPrior, 0.10, accuracy: 1e-12)
+        let rootPrior: Double = SignalCatalog.prior(for: "fs.overlay.root", tier: .strong)
+        XCTAssertEqual(rootPrior, EvidenceTier.strong.defaultPrior, accuracy: 1e-12)
     }
 
     // Determinism: identical inputs → identical outputs.
@@ -200,7 +216,8 @@ final class RiskScorerTests: XCTestCase {
             evidence(group: "dyld_inventory", tier: .hard, signal: "dyld.foreign_image"),
         ]
         let a = RiskScorer.score(items)
-        let b = RiskScorer.score(items.reversed())
+        let reversed: [Evidence] = items.reversed()
+        let b = RiskScorer.score(reversed)
         XCTAssertEqual(a.score, b.score, accuracy: 1e-12)
         XCTAssertEqual(a.band, b.band)
         XCTAssertEqual(a.independentGroups, b.independentGroups)
