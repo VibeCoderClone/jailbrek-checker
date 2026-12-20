@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2238"/>
+      <stop offset="1" stop-color="#04060b"/>
+    </linearGradient>
+    <radialGradient id="fogA" cx="30%" cy="22%" r="70%">
+      <stop offset="0" stop-color="#7a96dc" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7a96dc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fogB" cx="78%" cy="88%" r="60%">
+      <stop offset="0" stop-color="#4f6fd0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#4f6fd0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fb0ff"/>
+      <stop offset="1" stop-color="#3b57b8"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3a6a" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#101a38" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="270" y1="270" x2="780" y2="780">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9d4ee"/>
+    </linearGradient>
+    <radialGradient id="lens" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#e8f0ff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#7a96dc" stop-opacity="0.08"/>
+    </radialGradient>
+  </defs>
+
+  <!-- background + fog -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#fogA)"/>
+  <rect width="1024" height="1024" fill="url(#fogB)"/>
+
+  <!-- shield -->
+  <path d="M512 124 L838 242 V508 C838 706 700 850 512 924 C324 850 186 706 186 508 V242 Z"
+        fill="url(#shieldFill)" stroke="url(#shield)" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M512 176 L792 276 V506 C792 676 676 800 512 866 C348 800 232 676 232 506 V276 Z"
+        fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- magnifier: handle + ring share one gradient, so they read as a single piece -->
+  <path d="M596 596 L752 752" fill="none" stroke="url(#glass)" stroke-width="48" stroke-linecap="round"/>
+  <circle cx="470" cy="470" r="178" fill="url(#lens)"/>
+  <circle cx="470" cy="470" r="178" fill="none" stroke="url(#glass)" stroke-width="48"/>
+
+  <!-- lens glint -->
+  <path d="M341 452 A130 130 0 0 1 362 398" fill="none" stroke="#ffffff" stroke-opacity="0.50"
+        stroke-width="16" stroke-linecap="round"/>
+
+  <!-- question mark inside the lens -->
+  <g transform="translate(-6 -18) translate(472 475) rotate(-8) scale(0.92) translate(-472 -475)">
+  <g fill="none" stroke="#ffd166" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M412 432 C412 388 440 364 472 364 C508 364 532 388 532 420 C532 454 502 468 486 486 C476 497 472 508 472 526"/>
+  </g>
+  <circle cx="472" cy="580" r="26" fill="#ffd166"/>
+  </g>
+</svg>
