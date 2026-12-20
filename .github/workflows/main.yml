@@ -8,11 +8,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # needed to attach the IPA to a GitHub Release on tags
+  contents: write   # needed to create tags and GitHub Releases
 
 env:
   SCHEME: JailbreakChecker
   PROJECT: JailbreakChecker.xcodeproj
+  BASE_VERSION: v0.1   # bump MAJOR.MINOR by hand; the patch number is the CI run number
 
 jobs:
   build:
@@ -104,8 +105,26 @@ jobs:
             build.log
           if-no-files-found: ignore
 
-      - name: Attach IPA to GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Pushing a v* tag releases under that tag. Pushing to main/master releases
+      # automatically under v<MAJOR.MINOR>.<run_number>. PRs and manual runs never release.
+      - name: Decide release tag
+        id: rel
+        if: github.event_name == 'push'
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${BASE_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        if: steps.rel.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.rel.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.SCHEME }} ${{ steps.rel.outputs.tag }}
+          generate_release_notes: true
+          body: |
+            Unsigned IPA. Re-sign it (e.g. with AltStore, Sideloadly or your own certificate) before installing.
           files: build/*.ipa
