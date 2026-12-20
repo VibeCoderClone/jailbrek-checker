@@ -25,10 +25,10 @@ enum AppTheme {
 
     // MARK: Backgrounds & surfaces
 
-    /// body background: #04060b
-    static let pageBackground = Color(hex: 0x04060B)
+    /// body background: icon navy #0b1226
+    static let pageBackground = Color(hex: 0x0B1226)
     /// .card background: rgba(14,18,28,.55) over the fog canvas
-    static let cardSurface = Color(hex: 0x0E121C, alpha: 0.55)
+    static let cardSurface = Color(hex: 0x0E1426, alpha: 0.55)
     /// card border: rgba(255,255,255,.09)
     static let cardBorder = Color.white.opacity(0.09)
     /// .logbox background: rgba(0,0,0,.45)
@@ -36,7 +36,7 @@ enum AppTheme {
     /// .logbox border: rgba(255,255,255,.07)
     static let logBorder = Color.white.opacity(0.07)
     /// sheet background: rgba(24,28,38,.94)
-    static let sheetSurface = Color(hex: 0x181C26, alpha: 0.94)
+    static let sheetSurface = Color(hex: 0x161C32, alpha: 0.94)
     /// divider inside cards: rgba(255,255,255,.07)
     static let divider = Color.white.opacity(0.07)
 

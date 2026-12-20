@@ -427,7 +427,7 @@ app_settings = """\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t);
 \t\t\t\tMARKETING_VERSION = 1.0;
-\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakChecker;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.vibecoderclone.jailbrek-detector;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
 \t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";"""
@@ -441,7 +441,7 @@ tests_settings = """\t\t\t\tBUNDLE_LOADER = "$(TEST_HOST)";
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t\t"@loader_path/Frameworks",
 \t\t\t\t);
-\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.JailbreakCheckerTests;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.vibecoderclone.jailbrek-detector.tests;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = NO;
 \t\t\t\tSWIFT_VERSION = 5.0;
