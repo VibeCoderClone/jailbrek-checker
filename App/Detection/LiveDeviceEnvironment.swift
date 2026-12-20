@@ -56,7 +56,7 @@ final class LiveDeviceEnvironment: DeviceEnvironment {
         let profilePath = Bundle.main.path(forResource: "embedded",
                                            ofType: "mobileprovision")
         embeddedMobileProvisionPresent =
-            profilePath.map { fileManager.fileExists(atPath: $0) } ?? false
+            profilePath.map { FileManager.default.fileExists(atPath: $0) } ?? false
 
         // App Attest capability (iOS 14+, DeviceCheck framework).
         // Informational only in this build: scoring PF-7 requires the
