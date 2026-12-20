@@ -85,7 +85,13 @@
 		00000000E580C4C6F457B7E1 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				000000002B17FA647C323189 /* App */,
+				000000002C62538FB5D73E45 /* Detection */,
+				0000000020F77A617BF91000 /* Engine */,
+				000000001F5E57382375EF9C /* UI */,
+				00000000CD6F48954421A4CB /* AppTheme.swift */,
+				00000000DE1AB7BDF0F3C86B /* Assets.xcassets */,
+				000000004EC759C95CCB6FF3 /* ContentView.swift */,
+				00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -93,7 +99,12 @@
 		00000000C0331AFFC5AD0535 /* Core */ = {
 			isa = PBXGroup;
 			children = (
-				000000004135099F30B496C1 /* Core */,
+				000000009AFDC0DE91205289 /* Probes */,
+				000000000958085EA07E3090 /* DetectionModule.swift */,
+				00000000F6EF892C229A1340 /* DeviceEnvironment.swift */,
+				00000000BC6733656D17B626 /* Evidence.swift */,
+				00000000D5357EEF3CC53D54 /* RiskScorer.swift */,
+				000000009BC0B23D62E4084C /* SignalCatalog.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -101,7 +112,9 @@
 		00000000B0C151CC14E6EB63 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
-				00000000989673FC2CAB4519 /* Tests */,
+				00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */,
+				0000000056F63F0D8F31A80E /* ProbeTests.swift */,
+				000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -114,21 +127,23 @@
 			path = Support;
 			sourceTree = "<group>";
 		};
-		000000008647A88517BAB53D /* Detection */ = {
+		000000002C62538FB5D73E45 /* Detection */ = {
 			isa = PBXGroup;
 			children = (
 				00000000BBF3895939F987EA /* LiveDeviceEnvironment.swift */,
 			);
+			path = "Detection";
 			sourceTree = "<group>";
 		};
-		00000000456CD2F232510B68 /* Engine */ = {
+		0000000020F77A617BF91000 /* Engine */ = {
 			isa = PBXGroup;
 			children = (
 				000000000773FB16A035E34F /* ScanEngine.swift */,
 			);
+			path = "Engine";
 			sourceTree = "<group>";
 		};
-		000000002B35F56A282D5E04 /* UI */ = {
+		000000001F5E57382375EF9C /* UI */ = {
 			isa = PBXGroup;
 			children = (
 				00000000BBC9FA02BDFCABE4 /* Components.swift */,
@@ -137,22 +152,10 @@
 				00000000FB5B33F13B3E34B1 /* FogRenderer.swift */,
 				00000000C0DF7906F0C15C89 /* OptionsSheet.swift */,
 			);
+			path = "UI";
 			sourceTree = "<group>";
 		};
-		000000002B17FA647C323189 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				000000008647A88517BAB53D /* Detection */,
-				00000000456CD2F232510B68 /* Engine */,
-				000000002B35F56A282D5E04 /* UI */,
-				00000000CD6F48954421A4CB /* AppTheme.swift */,
-				00000000DE1AB7BDF0F3C86B /* Assets.xcassets */,
-				000000004EC759C95CCB6FF3 /* ContentView.swift */,
-				00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */,
-			);
-			sourceTree = "<group>";
-		};
-		00000000B73E330385EBFD65 /* Probes */ = {
+		000000009AFDC0DE91205289 /* Probes */ = {
 			isa = PBXGroup;
 			children = (
 				00000000FE34210B2B3F47F2 /* EnvironmentProbe.swift */,
@@ -161,27 +164,7 @@
 				00000000E4EE00C36727539A /* SchemeHandlerProbe.swift */,
 				00000000F6B2FA5BC2E01553 /* TripwireProbe.swift */,
 			);
-			sourceTree = "<group>";
-		};
-		000000004135099F30B496C1 /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				00000000B73E330385EBFD65 /* Probes */,
-				000000000958085EA07E3090 /* DetectionModule.swift */,
-				00000000F6EF892C229A1340 /* DeviceEnvironment.swift */,
-				00000000BC6733656D17B626 /* Evidence.swift */,
-				00000000D5357EEF3CC53D54 /* RiskScorer.swift */,
-				000000009BC0B23D62E4084C /* SignalCatalog.swift */,
-			);
-			sourceTree = "<group>";
-		};
-		00000000989673FC2CAB4519 /* Tests */ = {
-			isa = PBXGroup;
-			children = (
-				00000000DF190518231FFA34 /* MockDeviceEnvironment.swift */,
-				0000000056F63F0D8F31A80E /* ProbeTests.swift */,
-				000000009C232CAFD8F73BD9 /* RiskScorerTests.swift */,
-			);
+			path = "Probes";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
