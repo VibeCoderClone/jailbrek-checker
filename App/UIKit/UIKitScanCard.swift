@@ -25,6 +25,11 @@ final class ScanCardView: UIView {
     private let stepsStack = UIStackView()
     private let logBox = LogBoxView()
 
+    /// Opens the verbose logs full screen (expand button on the log box).
+    var onExpandLogs: (() -> Void)? {
+        didSet { logBox.onExpand = onExpandLogs }
+    }
+
     /// Steps-list height cap, set by the root view controller on layout
     /// (reference: min(260, 42% of the column height)).
     private var stepsHeightCap: NSLayoutConstraint!
@@ -83,6 +88,10 @@ final class ScanCardView: UIView {
         stepsHeightCap = stepsScroll.heightAnchor
             .constraint(lessThanOrEqualToConstant: 260)
         stepsHeightCap.isActive = true
+        // (Log box squeeze behavior: LogBoxView's internal height
+        // equality is required, so when the card is squeezed on small
+        // screens the step list absorbs the shortfall and scrolls —
+        // verbose lines are never compressed out of view.)
 
         render(mode: .hint)
     }
@@ -101,6 +110,14 @@ final class ScanCardView: UIView {
     /// min(260, 42% of the column height).
     func setStepsMaxHeight(_ height: CGFloat) {
         stepsHeightCap.constant = height
+    }
+
+    /// The log box's frame in window coordinates — the launch/target
+    /// rect for the full-screen expand transition. `nil` while the box
+    /// is hidden (hint mode or verbose logs off).
+    func logsBoxFrameInWindow() -> CGRect? {
+        guard !logBox.isHidden, logBox.window != nil else { return nil }
+        return logBox.convert(logBox.bounds, to: nil)
     }
 
     private enum CardMode { case hint, steps }
@@ -398,8 +415,14 @@ final class StepIconView: UIView {
 final class LogBoxView: UIView {
 
     private let textView = UITextView()
-    private let fadeMask = CAGradientLayer()
     private var heightConstraint: NSLayoutConstraint!
+
+    /// Opens the verbose logs full screen. `nil` hides the button.
+    var onExpand: (() -> Void)? {
+        didSet { expandButton.isHidden = onExpand == nil }
+    }
+
+    private let expandButton = UIButton(type: .system)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -409,23 +432,38 @@ final class LogBoxView: UIView {
         layer.backgroundColor = UIKitTheme.logSurface.cgColor
         layer.borderColor = UIKitTheme.logBorder.cgColor
         layer.borderWidth = 1
-        // Reference page fades the top edge of the log box.
-        fadeMask.colors = [UIColor.clear.cgColor, UIColor.white.cgColor]
-        fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
-        fadeMask.endPoint = CGPoint(x: 0.5, y: 0.16)
-        layer.mask = fadeMask
+        // The reference page faded the log box's top edge; the fade made
+        // the lines under it unreadable, so it was removed — every line
+        // is now fully visible and the box scrolls freely.
 
         textView.isEditable = false
         textView.isScrollEnabled = true
         textView.showsHorizontalScrollIndicator = false
-        textView.showsVerticalScrollIndicator = false
+        textView.showsVerticalScrollIndicator = true
         textView.backgroundColor = .clear
         textView.textContainerInset = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
         textView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(textView)
 
+        // Full-screen expand control (top-trailing corner, like the
+        // SwiftUI target's log box).
+        let expandImage = UIKitTheme.symbolImage(["arrow.up.left.and.arrow.down.right"],
+                                                 pointSize: 11,
+                                                 weight: .semibold,
+                                                 tint: UIColor(hex: 0xC6CCDA))
+        expandButton.setImage(expandImage, for: .normal)
+        expandButton.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        expandButton.layer.borderColor = UIColor.white.withAlphaComponent(0.10).cgColor
+        expandButton.layer.borderWidth = 1
+        expandButton.layer.cornerRadius = 13
+        expandButton.layer.masksToBounds = true
+        expandButton.accessibilityLabel = "Open verbose logs full screen"
+        expandButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(expandButton)
+
         heightConstraint = heightAnchor.constraint(equalToConstant: 60)
-        heightConstraint.priority = UILayoutPriority(999)
+        // Required: the box always keeps its measured content height (up
+        // to the 132pt cap below); the flexible step list yields first.
         heightConstraint.isActive = true
         let cap = heightAnchor
             .constraint(lessThanOrEqualToConstant: UIKitTheme.logBoxMaxHeight)
@@ -436,19 +474,23 @@ final class LogBoxView: UIView {
             textView.bottomAnchor.constraint(equalTo: bottomAnchor),
             textView.leadingAnchor.constraint(equalTo: leadingAnchor),
             textView.trailingAnchor.constraint(equalTo: trailingAnchor),
+
+            expandButton.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            expandButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            expandButton.widthAnchor.constraint(equalToConstant: 26),
+            expandButton.heightAnchor.constraint(equalToConstant: 26),
         ])
+
+        expandButton.addTarget(self, action: #selector(expandTapped), for: .touchUpInside)
+        expandButton.isHidden = true
     }
 
     required init?(coder: NSCoder) {
         fatalError("Storyboard init is not supported; this app builds its UI in code.")
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        fadeMask.frame = bounds
-        CATransaction.commit()
+    @objc private func expandTapped() {
+        onExpand?()
     }
 
     func update(entries: [LogEntry]) {

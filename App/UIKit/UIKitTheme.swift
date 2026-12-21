@@ -91,8 +91,10 @@ enum UIKitTheme {
     // MARK: Geometry
 
     static let cardRadius: CGFloat = 18
-    static let buttonRadius: CGFloat = 16
-    static let buttonHeight: CGFloat = 54
+    // Start Scan button: larger height and rounder corners by request
+    // (2025-12). Values here MUST stay in sync with AppTheme.swift.
+    static let buttonRadius: CGFloat = 28
+    static let buttonHeight: CGFloat = 62
     static let groupRadius: CGFloat = 14
     /// Reference page constrains the app column to 430pt.
     static let contentMaxWidth: CGFloat = 430

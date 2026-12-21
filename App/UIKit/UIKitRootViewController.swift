@@ -36,6 +36,11 @@ final class RootViewController: UIViewController {
     private let scanButton = ScanButtonView()
     private let footer = UIStackView(arrangedSubviews: [])
 
+    // Full-screen verbose logs presentation. The transition delegate is
+    // retained here because UIKit holds it weakly.
+    private var logsTransition: LogsExpandTransition?
+    private weak var presentedLogsVC: VerboseLogsViewController?
+
     /// Flexible spacers mirroring the two SwiftUI `Spacer(minLength: 6)`.
     private let spacerA = UILayoutGuide()
     private let spacerB = UILayoutGuide()
@@ -156,6 +161,9 @@ final class RootViewController: UIViewController {
         }
         scanButton.addTarget(self, action: #selector(mainButtonTapped), for: .touchUpInside)
         statusRow.addTarget(self, action: #selector(statusRowTapped), for: .touchUpInside)
+        scanCard.onExpandLogs = { [weak self] in
+            self?.showFullLogs()
+        }
     }
 
     @objc private func mainButtonTapped() {
@@ -180,6 +188,26 @@ final class RootViewController: UIViewController {
     private func showEvidence() {
         let sheet = EvidenceSheetViewController(engine: engine)
         present(sheet, animated: true)
+    }
+
+    /// Full-screen verbose logs: zooms out of the scan card's log box
+    /// (frame + corner-radius spring, dim scrim, staged content) and
+    /// collapses back into it on close — the UIKit twin of the SwiftUI
+    /// target's panel in ContentView.
+    private func showFullLogs() {
+        guard presentedLogsVC == nil else { return }
+        let logsVC = VerboseLogsViewController(entries: engine.logs)
+        let transition = LogsExpandTransition()
+        transition.sourceFrameProvider = { [weak self] in
+            self?.scanCard.logsBoxFrameInWindow()
+        }
+        logsVC.transitioningDelegate = transition
+        logsVC.onClose = { [weak logsVC] in
+            logsVC?.dismiss(animated: true)
+        }
+        logsTransition = transition
+        presentedLogsVC = logsVC
+        present(logsVC, animated: true)
     }
 
     // MARK: Engine binding
@@ -216,6 +244,8 @@ final class RootViewController: UIViewController {
         progressSection.update(progress: engine.progress,
                                currentStep: engine.currentStepLabel)
         scanButton.setMode(engine.buttonMode)
+        // Live-update the full-screen reader while a scan streams lines.
+        presentedLogsVC?.setEntries(engine.logs)
     }
 
     // MARK: Entrance animation (staggered like the reference page)

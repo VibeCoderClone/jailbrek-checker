@@ -22,7 +22,6 @@ final class TopBarView: UIView {
     var onGear: (() -> Void)?
 
     private let titleLabel = UILabel()
-    private let subtitleLabel = UILabel()
     private let gearButton = UIButton(type: .system)
 
     override init(frame: CGRect) {
@@ -30,8 +29,10 @@ final class TopBarView: UIView {
         backgroundColor = .clear
 
         // Title block. NOTE: the app-icon badge that used to sit left
-        // of this block was removed by request.
-        let titleStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+        // of this block was removed by request, and the "device security
+        // scan" subtitle was removed by request (2025-12) — the top bar
+        // is now the title only.
+        let titleStack = UIStackView(arrangedSubviews: [titleLabel])
         titleStack.axis = .vertical
         titleStack.alignment = .leading
         titleStack.spacing = 2
@@ -43,10 +44,6 @@ final class TopBarView: UIView {
                                                 weight: .semibold,
                                                 color: UIKitTheme.textPrimary,
                                                 kern: -0.2)
-        subtitleLabel.attributedText = Self.styled("device security scan",
-                                                   size: 12,
-                                                   weight: .regular,
-                                                   color: UIKitTheme.textMuted)
 
         // Gear button: 40×40 translucent circle, as in the reference.
         let gearImage = UIKitTheme.symbolImage(["gearshape", "gear"],

@@ -92,12 +92,20 @@ struct OptionsSheet: View {
 
     /// One rounded option card. Real Liquid Glass on iOS 26+, the
     /// flat translucent card look on earlier OS versions.
+    ///
+    /// The content MUST be collected into a single VStack first: applied
+    /// straight to the @ViewBuilder closure's Group, SwiftUI modifiers
+    /// attach to each child individually, so every row (and the divider)
+    /// got its own identical rounded shape instead of one combined card
+    /// with shared outer corners.
     @ViewBuilder
     private func optionGroup(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .liquidGlass(in: RoundedRectangle(cornerRadius: AppTheme.groupRadius),
-                         fallbackFill: Color.white.opacity(0.05),
-                         fallbackBorder: Color.white.opacity(0.07))
+        VStack(spacing: 0) {
+            content()
+        }
+        .liquidGlass(in: RoundedRectangle(cornerRadius: AppTheme.groupRadius),
+                     fallbackFill: Color.white.opacity(0.05),
+                     fallbackBorder: Color.white.opacity(0.07))
     }
 }
 

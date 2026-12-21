@@ -5,6 +5,8 @@
 //  Main screen — a native recreation of the reference page:
 //    fog background · top bar · status row · scan card (hint / steps /
 //    log box) · progress · big scan button · options sheet.
+//    Plus the full-screen verbose-log panel that hero-expands out of the
+//    scan card's log box and collapses back into it.
 //
 //  Deviations from the reference page (all deliberate, see
 //  COMPLIANCE.md):
@@ -17,12 +19,58 @@
 
 import SwiftUI
 
+/// Geometry of the full-bleed overlay layer: its window-space frame and
+/// the safe-area insets it covers. The full-screen panel uses both for
+/// the morph target rect and for keeping its content clear of the notch
+/// and the home indicator.
+struct OverlayGeometry: Equatable {
+    let frame: CGRect
+    let safeInsets: EdgeInsets
+}
+
+struct OverlayGeometryKey: PreferenceKey {
+    static var defaultValue: OverlayGeometry? = nil
+    static func reduce(value: inout OverlayGeometry?,
+                       nextValue: () -> OverlayGeometry?) {
+        value = nextValue()
+    }
+}
+
 struct ContentView: View {
     @StateObject private var engine = ScanEngine()
     @State private var showOptions = false
     @State private var showEvidence = false
     @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // MARK: Full-screen verbose logs state
+
+    /// Mounts the full-screen log panel.
+    @State private var showFullLogs = false
+    /// The small log box's live window-space frame (reported by
+    /// LogBoxView through LogBoxFrameKey). The panel launches from and
+    /// collapses back into this rect.
+    @State private var logBoxFrame: CGRect?
+    /// The overlay layer's window-space frame + safe-area insets.
+    @State private var overlayGeometry: OverlayGeometry?
+    /// The panel's animated rect (box frame at rest, full screen while
+    /// presented).
+    @State private var panelRect: CGRect?
+    /// The panel's animated corner radius: eases from the box's 10pt to
+    /// square during the zoom, back to 10pt during the collapse.
+    @State private var panelCornerRadius: CGFloat = 10
+    /// Staged content alpha — fades in after the morph starts and out
+    /// before the collapse (Apple's full-screen zoom staging).
+    @State private var panelContentVisible = false
+    @State private var scrimVisible = false
+    /// Panel opacity — 1 on the morph path; driven directly by the
+    /// Reduce Motion crossfade and the no-source fallback.
+    @State private var panelOpacity: Double = 1
+    /// Whether the pending presentation should morph (set before mount).
+    @State private var pendingExpandMorph = true
+    /// Bumped on every open/close so delayed completion tasks can detect
+    /// that a newer transition superseded them.
+    @State private var transitionGeneration = 0
 
     /// The single live environment instance for the app's lifetime.
     private let environment = LiveDeviceEnvironment()
@@ -33,6 +81,8 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             mainColumn
+
+            logsOverlay
         }
         .sheet(isPresented: $showOptions) {
             OptionsSheet(engine: engine)
@@ -43,6 +93,12 @@ struct ContentView: View {
             EvidenceSheet(engine: engine)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+        }
+        .onPreferenceChange(LogBoxFrameKey.self) { frame in
+            logBoxFrame = frame
+        }
+        .onPreferenceChange(OverlayGeometryKey.self) { geometry in
+            overlayGeometry = geometry
         }
         .onAppear {
             withAnimation(.easeOut(duration: 0.7)) {
@@ -80,7 +136,8 @@ struct ContentView: View {
                                  showLogs: engine.options.verboseLogs,
                                  isSimulatorHint: environment.isSimulator,
                                  probeCount: engine.plannedStepCount,
-                                 maxHeight: min(260, geo.size.height * 0.42))
+                                 maxHeight: min(260, geo.size.height * 0.42),
+                                 onExpandLogs: { openFullLogs() })
                 }
                 .animation(entranceAnimation(delay: 0.22), value: appeared)
                 .opacity(appeared ? 1 : 0)
@@ -111,6 +168,163 @@ struct ContentView: View {
                 handleMainButton()
             }
         }
+    }
+
+    // MARK: Full-screen verbose logs overlay
+
+    /// Full-bleed overlay layer — it ignores the safe area, so its local
+    /// space matches the window space the frame preferences report.
+    /// Holds the dim scrim and the morphing panel. Hit-testing is
+    /// disabled while closed so the main column stays interactive.
+    private var logsOverlay: some View {
+        GeometryReader { geo in
+            ZStack {
+                if scrimVisible {
+                    Color.black.opacity(0.4)
+                }
+                if showFullLogs, let rect = panelRect {
+                    FullScreenLogPanel(entries: engine.logs,
+                                       rect: rect,
+                                       cornerRadius: panelCornerRadius,
+                                       contentVisible: panelContentVisible,
+                                       safeInsets: geo.safeAreaInsets,
+                                       onPresented: { panelPresented() },
+                                       onClose: { closeFullLogs() })
+                        .opacity(panelOpacity)
+                }
+            }
+            .background {
+                Color.clear.preference(key: OverlayGeometryKey.self,
+                                       value: OverlayGeometry(
+                                           frame: geo.frame(in: .global),
+                                           safeInsets: geo.safeAreaInsets))
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(showFullLogs)
+    }
+
+    // MARK: Presentation / dismissal (Apple-style full-screen zoom)
+
+    /// Apple-style full-screen zoom, staged the way Photos / Mail present
+    /// full-screen detail: the panel mounts at the log box's exact frame,
+    /// springs to full screen while its corners square off, and its
+    /// content fades in a beat later. Reduce Motion swaps the morph for a
+    /// quick crossfade (motion is optional).
+    private func openFullLogs() {
+        guard !showFullLogs else { return }
+        guard fullScreenRect != .zero || logBoxFrame != nil else { return }
+        transitionGeneration += 1
+
+        if reduceMotion {
+            // HIG: motion is optional — crossfade in place, no morph.
+            pendingExpandMorph = false
+            panelRect = fullScreenRect
+            panelCornerRadius = 0
+            panelContentVisible = true
+            panelOpacity = 0
+            showFullLogs = true
+            withAnimation(.linear(duration: 0.16)) {
+                panelOpacity = 1
+                scrimVisible = true
+            }
+        } else if let boxFrame = logBoxFrame {
+            pendingExpandMorph = true
+            panelRect = boxFrame
+            panelCornerRadius = 10
+            panelContentVisible = false
+            panelOpacity = 1
+            scrimVisible = false
+            showFullLogs = true
+            // The panel's onAppear -> panelPresented() runs the spring
+            // once the mounted panel has committed at the box's frame.
+        } else {
+            // The log box isn't measurable (edge case) — fade in place.
+            pendingExpandMorph = false
+            panelRect = fullScreenRect
+            panelCornerRadius = 0
+            panelContentVisible = true
+            panelOpacity = 0
+            showFullLogs = true
+            withAnimation(.easeOut(duration: 0.22)) {
+                panelOpacity = 1
+                scrimVisible = true
+            }
+        }
+    }
+
+    /// Runs once the freshly-mounted panel has committed at its initial
+    /// frame (FullScreenLogPanel.onAppear). Performs the second stage of
+    /// the zoom.
+    private func panelPresented() {
+        guard pendingExpandMorph else { return } // other paths self-fade
+        let generation = transitionGeneration
+
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
+            panelRect = fullScreenRect
+            panelCornerRadius = 0
+            scrimVisible = true
+        }
+        // Content fades in a beat after the morph starts.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 160_000_000)
+            guard generation == transitionGeneration, showFullLogs else { return }
+            withAnimation(.easeOut(duration: 0.24)) {
+                panelContentVisible = true
+            }
+        }
+    }
+
+    private func closeFullLogs() {
+        guard showFullLogs else { return }
+        transitionGeneration += 1
+        let generation = transitionGeneration
+
+        if reduceMotion {
+            withAnimation(.linear(duration: 0.16)) {
+                panelOpacity = 0
+                scrimVisible = false
+            }
+            scheduleUnmount(after: 0.18, generation: generation)
+        } else if let boxFrame = logBoxFrame {
+            // Stage 1: content fades out quickly. Stage 2: the panel
+            // springs back into the log box's frame and re-rounds its
+            // corners (the reverse zoom) while the scrim fades with it.
+            withAnimation(.easeOut(duration: 0.12)) {
+                panelContentVisible = false
+            }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.86).delay(0.10)) {
+                panelRect = boxFrame
+                panelCornerRadius = 10
+                scrimVisible = false
+            }
+            scheduleUnmount(after: 0.70, generation: generation)
+        } else {
+            withAnimation(.easeOut(duration: 0.20)) {
+                panelOpacity = 0
+                scrimVisible = false
+            }
+            scheduleUnmount(after: 0.22, generation: generation)
+        }
+    }
+
+    /// Removes the panel once its collapse has rendered. A newer open or
+    /// close (generation bump) supersedes the scheduled unmount.
+    private func scheduleUnmount(after seconds: Double, generation: Int) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard generation == transitionGeneration else { return }
+            showFullLogs = false
+            panelRect = nil
+            panelCornerRadius = 10
+            panelContentVisible = false
+            scrimVisible = false
+            panelOpacity = 1
+        }
+    }
+
+    private var fullScreenRect: CGRect {
+        overlayGeometry?.frame ?? .zero
     }
 
     private func entranceAnimation(delay: Double) -> Animation {

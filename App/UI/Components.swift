@@ -4,7 +4,8 @@
 //
 //  Reusable SwiftUI pieces ported from the reference page: top bar,
 //  status pill, scan card (hint / step list / log box), progress bar,
-//  and the big scan button.
+//  the big scan button, and the full-screen verbose-log panel with its
+//  Apple-style expand/collapse presentation.
 //
 
 import SwiftUI
@@ -17,16 +18,14 @@ struct TopBarView: View {
     var body: some View {
         HStack {
             // The magnifying-glass icon badge that used to sit left of
-            // the title was removed by request — the top bar is now
-            // title + subtitle only.
+            // the title was removed by request, and the "device security
+            // scan" subtitle was removed by request (2025-12) — the top
+            // bar is now the title only.
             VStack(alignment: .leading, spacing: 2) {
                 Text("Jailbreak Checker")
                     .font(.system(size: 17, weight: .semibold))
                     .tracking(-0.2)
                     .foregroundColor(AppTheme.textPrimary)
-                Text("device security scan")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppTheme.textMuted)
             }
 
             Spacer(minLength: 8)
@@ -149,14 +148,21 @@ struct ScanCardView: View {
     /// Planned step count for the idle hero card's probe chip.
     let probeCount: Int
     let maxHeight: CGFloat
+    /// Opens the verbose logs full screen (expand button on the log box).
+    var onExpandLogs: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             if showSteps {
                 StepListView(steps: steps, maxHeight: maxHeight)
                 if showLogs {
-                    LogBoxView(entries: logs)
+                    // Layout priority 1: the log box keeps up to its
+                    // content height (≤ 132pt) and the step list absorbs
+                    // any vertical squeeze, so verbose lines are never
+                    // compressed out of view.
+                    LogBoxView(entries: logs, onExpand: onExpandLogs)
                         .padding(.init(top: 4, leading: 12, bottom: 12, trailing: 12))
+                        .layoutPriority(1)
                 }
             } else {
                 HeroIdleView(probeCount: probeCount,
@@ -443,17 +449,20 @@ struct StepIconView: View {
 
 struct LogBoxView: View {
     let entries: [LogEntry]
+    /// Opens the full-screen verbose-log panel. `nil` hides the button.
+    var onExpand: (() -> Void)?
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) {
+            ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(entries) { entry in
                         HStack(alignment: .firstTextBaseline, spacing: 9) {
                             Text(String(format: "[%5.1fs]", entry.time))
                                 .foregroundColor(AppTheme.textLogTimestamp)
                             Text(entry.text)
-                                .foregroundColor(color(for: entry.level))
+                                .foregroundColor(entry.level.logColor)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .font(.system(size: 11, weight: .regular, design: .monospaced))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -478,22 +487,192 @@ struct LogBoxView: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(AppTheme.logBorder, lineWidth: 1)
         )
-        // Reference page fades the top edge of the log box.
-        .mask(
-            LinearGradient(colors: [.clear, .black],
-                           startPoint: .top, endPoint: .init(x: 0.5, y: 0.16))
-        )
+        // The reference page faded the log box's top edge; the fade made
+        // the newest-then-scrolled lines unreadable, so it was removed —
+        // every line is now fully visible and the box scrolls freely.
         .frame(maxHeight: 132)
-        .scrollIndicators(.hidden)
+        // Report the box's screen-space frame so the full-screen panel
+        // can expand out of exactly this rect (see ContentView).
+        .background {
+            GeometryReader { geo in
+                Color.clear.preference(key: LogBoxFrameKey.self,
+                                       value: geo.frame(in: .global))
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let onExpand {
+                Button(action: onExpand) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Color(hex: 0xC6CCDA))
+                        .frame(width: 26, height: 26)
+                        .background(
+                            Circle()
+                                .fill(Color.black.opacity(0.55))
+                                .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                        )
+                }
+                .buttonStyle(PressableButtonStyle())
+                .padding(6)
+                .accessibilityLabel("Open verbose logs full screen")
+            }
+        }
     }
+}
 
-    private func color(for level: LogLevel) -> Color {
-        switch level {
+// MARK: - Log level color (shared by the log box and the full-screen panel)
+
+extension LogLevel {
+    /// SwiftUI color for a log line (LogBoxView + FullScreenLogPanel).
+    var logColor: Color {
+        switch self {
         case .info: return AppTheme.textLogMessage
         case .verbose: return AppTheme.textLogVerbose
         case .ok: return AppTheme.textLogOk
         case .bad: return AppTheme.textLogBad
         }
+    }
+}
+
+// MARK: - Log box frame preference
+
+/// The small log box's screen-space frame, read by ContentView to launch
+/// the full-screen panel from exactly the box's rect (Apple-style hero
+/// expansion) and to collapse it back into the box on dismissal.
+struct LogBoxFrameKey: PreferenceKey {
+    static var defaultValue: CGRect? = nil
+    static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
+        value = nextValue()
+    }
+}
+
+// MARK: - Full-screen verbose log panel
+
+/// The verbose logs rendered full screen. The panel is positioned with
+/// an explicit animated rect (`.frame` + `.position`) so the container
+/// itself morphs from the log box's frame to the full screen and back —
+/// the matched-frame hero transition — while its corner radius eases
+/// from the box's 10pt to square. Content fades in a beat after the
+/// morph starts and fades out before the collapse, the way Apple stages
+/// its full-screen zoom presentations (Photos, Mail full-screen).
+struct FullScreenLogPanel: View {
+    let entries: [LogEntry]
+    /// Current animated panel rect, in global (window) coordinates.
+    let rect: CGRect
+    /// Current animated corner radius (10 → 0 while opening).
+    let cornerRadius: CGFloat
+    let contentVisible: Bool
+    /// Safe-area insets of the full-bleed overlay, so the header and the
+    /// log list clear the notch and the home indicator.
+    let safeInsets: EdgeInsets
+    /// Called from `onAppear` once the mounted panel has committed at
+    /// its initial frame — the parent then springs it to full screen.
+    let onPresented: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+
+            if entries.isEmpty {
+                emptyState
+            } else {
+                logList
+            }
+        }
+        .opacity(contentVisible ? 1 : 0)
+        .padding(.init(top: max(safeInsets.top, 12) + 6,
+                       leading: max(safeInsets.leading + 16, 20),
+                       bottom: max(safeInsets.bottom, 12),
+                       trailing: max(safeInsets.trailing + 16, 20)))
+        .frame(width: rect.width, height: rect.height, alignment: .top)
+        .background(AppTheme.pageBackground)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .position(x: rect.midX, y: rect.midY)
+        .onAppear {
+            onPresented()
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Verbose Logs")
+                    .font(.system(size: 17, weight: .semibold))
+                    .tracking(-0.2)
+                    .foregroundColor(AppTheme.textPrimary)
+                Text("\(entries.count) lines · read-only")
+                    .font(.system(size: 12))
+                    .foregroundColor(AppTheme.textMuted)
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color(hex: 0xC6CCDA))
+                    .frame(width: 36, height: 36)
+                    .background(
+                        Circle()
+                            .fill(Color.white.opacity(0.07))
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+                    )
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel("Close verbose logs")
+        }
+        .padding(.bottom, 10)
+    }
+
+    /// Same row styling as the in-card log box, one point larger for
+    /// full-screen reading; the whole list is scrollable with no fade,
+    /// truncation, or height cap.
+    private var logList: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(entries) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            Text(String(format: "[%5.1fs]", entry.time))
+                                .foregroundColor(AppTheme.textLogTimestamp)
+                            Text(entry.text)
+                                .foregroundColor(entry.level.logColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.system(size: 12, weight: .regular, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id(entry.id)
+                    }
+                }
+                .padding(.init(top: 8, leading: 12, bottom: 14, trailing: 12))
+            }
+            .onAppear {
+                if let last = entries.last {
+                    proxy.scrollTo(last.id, anchor: .bottom)
+                }
+            }
+            .onChange(of: entries.count) { _ in
+                if let last = entries.last {
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
+                }
+            }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "doc.plaintext")
+                .font(.system(size: 22))
+                .foregroundColor(AppTheme.textMuted)
+            Text("No log output yet — enable Verbose Logs in Options and run a scan.")
+                .font(.system(size: 13))
+                .foregroundColor(AppTheme.textBody)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 }
 
@@ -574,6 +753,7 @@ struct ScanButtonView: View {
     private var glassButton: some View {
         Button(action: action) { buttonLabel }
             .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: AppTheme.buttonRadius))
             .tint(glassTint)
             .controlSize(.large)
     }
