@@ -203,20 +203,21 @@ final class ProbeTests: XCTestCase {
         })
     }
 
-    func testPatchBeyondFirstWordIsDetected() async {
-        // A hook that preserves a stock-looking first instruction
-        // (pacibsp) and patches word[1] must still be detected now that
-        // the classifier checks every prologue word.
+    func testPatchBeyondFirstWordIsNotStaticallyFlagged() async {
+        // A stock-looking entry word with a patched later word must NOT
+        // produce static evidence: legit function bodies contain branch
+        // encodings (field report 2025-12 — stock `unlink` carries a
+        // real `bl` at word[3], which used to fire a hard hit on clean
+        // devices). Later-word patches are covered dynamically by the
+        // re-verification diff (see testPrologueDriftDetectedByRecheck).
         let env = Fixtures.stockDevice()
         env.symbols = ["stat"]
         env.prologues["stat"] = [0xD503_237F, 0x9400_0042, 0, 0]
         let outcome = await TripwireModule(forceArchSupported: true).run(env: env,
                                                  options: ScanOptions(),
                                                  session: ScanSession())
-        XCTAssertEqual(outcome.result, .indicators)
-        XCTAssertTrue(outcome.evidence.contains {
-            $0.signalID == "tripwire.inline_hook" && $0.detail.contains("word[1]")
-        })
+        XCTAssertEqual(outcome.result, .clean)
+        XCTAssertTrue(outcome.evidence.isEmpty)
     }
 
     func testStockPrologueIsClean() async {
@@ -243,8 +244,10 @@ final class ProbeTests: XCTestCase {
         _ = await TripwireModule(forceArchSupported: true).run(env: env,
                                        options: ScanOptions(),
                                        session: session)
-        // A hook lands mid-scan on one target.
-        env.prologues["stat"] = [0x9400_0042, 0, 0, 0]
+        // A hook lands mid-scan on one target — patching a LATER word
+        // while keeping the stock entry instruction. The recheck diff
+        // covers all four words, so this must still be flagged.
+        env.prologues["stat"] = [0xD503_237F, 0, 0x9400_0042, 0]
         let outcome = await TripwireRecheckModule(forceArchSupported: true).run(env: env,
                                                         options: ScanOptions(),
                                                         session: session)
@@ -280,11 +283,15 @@ final class ProbeTests: XCTestCase {
         XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD61F_0020])?.label, "BR")
         XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD63F_0020])?.label, "BLR")
         XCTAssertEqual(TripwireLogic.anomalyLabel(forWords: [0xD420_0000])?.label, "BRK")
-        // Beyond the first word: a stock entry word with a patched
-        // second word is reported with its word index.
-        let deep = TripwireLogic.anomalyLabel(forWords: [0xD503_237F, 0x9400_0042])
-        XCTAssertEqual(deep?.label, "BL")
-        XCTAssertEqual(deep?.offset, 1)
+        // Beyond the entry word: a stock entry word with a patched
+        // later word is NOT flagged — stock bodies legitimately contain
+        // branch encodings (internal calls, error tails, traps).
+        XCTAssertNil(TripwireLogic.anomalyLabel(forWords: [0xD503_237F, 0x9400_0042]))
+        // Regression (2025-12 field report): clean-device `unlink` reads
+        // [pacibsp, …, …, bl] — a real `bl` inside the body at word[3]
+        // used to be logged as "BL-class encoding" on non-jailbroken
+        // hardware. Entry-only classification keeps it clean.
+        XCTAssertNil(TripwireLogic.anomalyLabel(forWords: [0xD503_237F, 0xA942_5FFD, 0xB940_0C1F, 0x9400_0042]))
     }
 
     // MARK: PF-6 environment & mount

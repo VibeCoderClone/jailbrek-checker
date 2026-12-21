@@ -393,7 +393,14 @@ final class LogsExpandPresentationController: UIPresentationController {
     }
 
     override func containerViewWillLayoutSubviews() {
-        super.containerViewWillLayoutSubviews()
+        // While a transition is running the animator owns the presented
+        // view's frame (the zoom morphs it from the log box to full
+        // screen); the standard layout pass would snap it straight to
+        // frameOfPresentedViewInContainerView and kill the animation
+        // mid-flight. Normal layout resumes once the coordinator is gone.
+        if presentedViewController.transitionCoordinator == nil {
+            super.containerViewWillLayoutSubviews()
+        }
         dimmingView.frame = containerView?.bounds ?? .zero
     }
 
@@ -433,7 +440,12 @@ final class LogsExpandAnimator: NSObject, UIViewControllerAnimatedTransitioning 
         }
 
         let fullFrame = container.bounds
-        let sourceFrame = sourceFrameProvider?().map { container.convert($0, from: nil) }
+        // A degenerate source rect (box not measurable yet) must fall
+        // back to the crossfade like a nil one — animating to or from a
+        // zero frame would visibly collapse the panel into a point.
+        let rawSource = sourceFrameProvider?().filter { !$0.isEmpty }
+        let sourceFrame = rawSource.map { container.convert($0, from: nil) }
+            .filter { !$0.isEmpty }
         let reducedMotion = UIAccessibility.isReduceMotionEnabled
 
         if presenting {
@@ -511,7 +523,12 @@ final class LogsExpandTransition: NSObject, UIViewControllerTransitioningDelegat
     func animationController(forPresented presented: UIViewController,
                              presenting: UIViewController,
                              source: UIViewController) -> UIViewControllerAnimatedTransitioning? {
-        LogsExpandAnimator(presenting: true)
+        // The presentation animator needs the log box's frame too —
+        // without it the open zoom always degraded to the crossfade
+        // fallback and only the dismissal ever morphed.
+        let animator = LogsExpandAnimator(presenting: true)
+        animator.sourceFrameProvider = sourceFrameProvider
+        return animator
     }
 
     func animationController(forDismissed dismissed: UIViewController) -> UIViewControllerAnimatedTransitioning? {

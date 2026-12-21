@@ -213,13 +213,18 @@ struct ContentView: View {
     /// quick crossfade (motion is optional).
     private func openFullLogs() {
         guard !showFullLogs else { return }
-        guard fullScreenRect != .zero || logBoxFrame != nil else { return }
         transitionGeneration += 1
+
+        // Best available full-screen target: if the overlay geometry
+        // has not been delivered, fall back to whatever rect we do have
+        // so the panel can never morph into a zero rect and vanish.
+        let target = fullScreenRect.isEmpty ? (logBoxFrame ?? fullScreenRect)
+                                            : fullScreenRect
 
         if reduceMotion {
             // HIG: motion is optional — crossfade in place, no morph.
             pendingExpandMorph = false
-            panelRect = fullScreenRect
+            panelRect = target
             panelCornerRadius = 0
             panelContentVisible = true
             panelOpacity = 0
@@ -228,7 +233,7 @@ struct ContentView: View {
                 panelOpacity = 1
                 scrimVisible = true
             }
-        } else if let boxFrame = logBoxFrame {
+        } else if let boxFrame = logBoxFrame, !target.isEmpty {
             pendingExpandMorph = true
             panelRect = boxFrame
             panelCornerRadius = 10
@@ -239,9 +244,11 @@ struct ContentView: View {
             // The panel's onAppear -> panelPresented() runs the spring
             // once the mounted panel has committed at the box's frame.
         } else {
-            // The log box isn't measurable (edge case) — fade in place.
+            // The log box or overlay geometry isn't measurable — fade
+            // in at the best-known rect. (An earlier revision silently
+            // returned here, which made the expand button feel dead.)
             pendingExpandMorph = false
-            panelRect = fullScreenRect
+            panelRect = target
             panelCornerRadius = 0
             panelContentVisible = true
             panelOpacity = 0
@@ -260,8 +267,21 @@ struct ContentView: View {
         guard pendingExpandMorph else { return } // other paths self-fade
         let generation = transitionGeneration
 
+        let target = fullScreenRect
+        guard !target.isEmpty else {
+            // No valid full-screen geometry (overlay frame not yet
+            // delivered): reveal the content where the panel already is
+            // instead of springing into a zero rect, which would make
+            // the panel collapse to a point and vanish.
+            withAnimation(.easeOut(duration: 0.2)) {
+                panelContentVisible = true
+                scrimVisible = true
+            }
+            return
+        }
+
         withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
-            panelRect = fullScreenRect
+            panelRect = target
             panelCornerRadius = 0
             scrimVisible = true
         }

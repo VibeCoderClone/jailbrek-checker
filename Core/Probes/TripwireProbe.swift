@@ -60,19 +60,24 @@ public enum TripwireLogic {
         #endif
     }
 
-    /// Classify the prologue words of a function against the catalog's
-    /// prologue-replacement patterns (§6.4). Every word is checked, not
-    /// just the first: hooking frameworks that preserve a stock-looking
-    /// entry word and patch a later instruction are still detected.
-    /// Returns the offset of the first anomalous word and its patch
-    /// class. Pure so it can be unit tested on any architecture; the
-    /// module gates arch/Simulator at runtime.
+    /// Classify a function's prologue against the catalog's
+    /// prologue-replacement patterns (§6.4). Only the ENTRY word (offset
+    /// 0) is classified: an inline hook must redirect control flow at
+    /// the function's first instruction, while later words are ordinary
+    /// code — stock bodies legitimately contain B/BL/BR/BLR/BRK
+    /// encodings (internal calls, error tails like `b _cerror`, trap
+    /// paths). Classifying beyond the entry word produced false
+    /// positives on clean devices (field report 2025-12: stock `unlink`
+    /// carries a real `bl` at word[3], logged as "BL-class encoding").
+    /// A later-word patch is still caught dynamically by the
+    /// re-verification module, which diffs all four words against the
+    /// scan-start snapshot. Pure so it can be unit tested on any
+    /// architecture; the module gates arch/Simulator at runtime.
     public static func anomalyLabel(forWords words: [UInt32]) -> (offset: Int, label: String)? {
-        for (offset, word) in words.enumerated() {
-            for (enc, mask, label) in SignalCatalog.tripwirePatterns
-            where (word & mask) == enc {
-                return (offset, label)
-            }
+        guard let entry = words.first else { return nil }
+        for (enc, mask, label) in SignalCatalog.tripwirePatterns
+        where (entry & mask) == enc {
+            return (0, label)
         }
         return nil
     }
@@ -104,8 +109,9 @@ public struct TripwireModule: DetectionModule {
 
     private var archGate: Bool { forceArchSupported ?? TripwireLogic.isArm64Build }
 
-    /// Words read per target: the first instruction decides patch
-    /// class; three more support the deep-scan re-verification diff.
+    /// Words read per target: the entry instruction decides the patch
+    /// class; three more exist only for the deep-scan re-verification
+    /// diff (they are never statically classified — see anomalyLabel).
     static let wordsPerTarget = 4
 
     public func run(env: any DeviceEnvironment,
