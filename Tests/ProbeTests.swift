@@ -210,9 +210,20 @@ final class ProbeTests: XCTestCase {
         // real `bl` at word[3], which used to fire a hard hit on clean
         // devices). Later-word patches are covered dynamically by the
         // re-verification diff (see testPrologueDriftDetectedByRecheck).
+        // Every catalog target must resolve AND read, otherwise the
+        // module maps the sweep to .inconclusive instead of .clean.
         let env = Fixtures.stockDevice()
-        env.symbols = ["stat"]
+        env.symbols = Set(SignalCatalog.tripwireTargets)
+        for target in SignalCatalog.tripwireTargets {
+            env.prologues[target] = [0xD503_237F, 0, 0, 0]
+        }
+        // A hook preserves the stock pacibsp entry on `stat` and patches
+        // word[1]: entry-only classification must keep this clean.
         env.prologues["stat"] = [0xD503_237F, 0x9400_0042, 0, 0]
+        // Regression at module level (2025-12 field report): stock
+        // `unlink` reads [pacibsp, …, …, bl] — the real `bl` inside the
+        // body must not fire static evidence either.
+        env.prologues["unlink"] = [0xD503_237F, 0xA942_5FFD, 0xB940_0C1F, 0x9400_0042]
         let outcome = await TripwireModule(forceArchSupported: true).run(env: env,
                                                  options: ScanOptions(),
                                                  session: ScanSession())
