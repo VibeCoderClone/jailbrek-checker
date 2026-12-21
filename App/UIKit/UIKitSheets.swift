@@ -443,9 +443,9 @@ final class LogsExpandAnimator: NSObject, UIViewControllerAnimatedTransitioning 
         // A degenerate source rect (box not measurable yet) must fall
         // back to the crossfade like a nil one — animating to or from a
         // zero frame would visibly collapse the panel into a point.
-        let rawSource = sourceFrameProvider?().filter { !$0.isEmpty }
+        let rawSource = sourceFrameProvider?().flatMap { $0.isEmpty ? nil : $0 }
         let sourceFrame = rawSource.map { container.convert($0, from: nil) }
-            .filter { !$0.isEmpty }
+            .flatMap { $0.isEmpty ? nil : $0 }
         let reducedMotion = UIAccessibility.isReduceMotionEnabled
 
         if presenting {
