@@ -175,6 +175,17 @@ jobs:
           unzip -l "build/$SCHEME-unsigned.ipa" | grep -c "EmbeddedUIKit" || true
           ls -lh build/
 
+      # Standalone IPA for iOS 13-15, so the UIKit app can be installed
+      # without extracting it from the SwiftUI bundle. The version was
+      # already checked in "Package IPA".
+      - name: Package legacy IPA
+        run: |
+          STAGE="$RUNNER_TEMP/legacy-ipa"
+          rm -rf "$STAGE" && mkdir -p "$STAGE/Payload" build
+          cp -R "$UIKIT_APP" "$STAGE/Payload/"
+          (cd "$STAGE" && zip -qry "$GITHUB_WORKSPACE/build/jailbrek-checker-legacy.ipa" Payload)
+          ls -lh build/
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
@@ -202,10 +213,8 @@ jobs:
           name: ${{ env.SCHEME }} ${{ steps.rel.outputs.tag }}
           generate_release_notes: true
           body: |
-            Unsigned IPA. Re-sign it (e.g. with AltStore, Sideloadly or your own certificate) before installing.
+            Unsigned IPAs. Re-sign them (e.g. with AltStore, Sideloadly or your own certificate) before installing.
 
-            The IPA embeds the legacy UIKit build (iOS 13+) inside the app bundle at
-            `Payload/JailbreakChecker.app/EmbeddedUIKit/JailbreakCheckerUIKit.app`. It is inert
-            while the SwiftUI app runs; extract that folder and re-sign it separately to install
-            the UIKit variant on older devices.
+            - `JailbreakChecker-unsigned.ipa`: SwiftUI app, iOS 16+
+            - `jailbrek-checker-legacy.ipa`: UIKit app, iOS 13+
           files: build/*.ipa
