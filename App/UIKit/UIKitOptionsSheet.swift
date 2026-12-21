@@ -21,11 +21,11 @@ final class OptionsSheetViewController: UIViewController {
 
     init(engine: ScanEngine) {
         self.engine = engine
+        super.init(nibName: nil, bundle: nil)
         // Custom medium-height presentation must be wired before
         // presentViewController reads the style + transitioning delegate.
         modalPresentationStyle = .custom
         transitioningDelegate = transitionDelegate
-        super.init(nibName: nil, bundle: nil)
     }
 
     required init?(coder: NSCoder) {
@@ -243,6 +243,7 @@ private final class ToggleRowView: UIView {
     private var onToggle: (Bool) -> Void
 
     init(icon: String, title: String, subtitle: String, isOn: Bool, onToggle: @escaping (Bool) -> Void) {
+        self.onToggle = onToggle
         super.init(frame: .zero)
         backgroundColor = .clear
 
@@ -293,7 +294,6 @@ private final class ToggleRowView: UIView {
         switchView.accessibilityLabel = title
         switchView.translatesAutoresizingMaskIntoConstraints = false
         switchView.addTarget(self, action: #selector(toggleChanged), for: .valueChanged)
-        self.onToggle = onToggle
 
         let row = UIStackView(arrangedSubviews: [badgeHolder, textStack, switchView])
         row.axis = .horizontal

@@ -73,7 +73,7 @@ final class TopBarView: UIView {
         ])
 
         // Height: the gear circle drives the row height.
-        heightAnchor.constraint(equalToConstant: 40).withPriority(999).isActive = true
+        heightAnchor.constraint(equalToConstant: 40).withPriority(UILayoutPriority(999)).isActive = true
 
         gearButton.addTarget(self, action: #selector(gearTapped), for: .touchUpInside)
         gearButton.addTarget(self, action: #selector(gearPressed), for: .touchDown)

@@ -17,9 +17,9 @@ final class EvidenceSheetViewController: UIViewController {
 
     init(engine: ScanEngine) {
         self.engine = engine
+        super.init(nibName: nil, bundle: nil)
         // Presentation style must be set before presentViewController.
         modalPresentationStyle = .pageSheet
-        super.init(nibName: nil, bundle: nil)
     }
 
     required init?(coder: NSCoder) {
@@ -174,7 +174,10 @@ final class EvidenceSheetViewController: UIViewController {
         stack.spacing = 8
 
         for rule in rules {
-            let row = UIStackView(arrangedSubviews: [], alignment: .top)
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.alignment = .top
+            row.spacing = 8
             let icon = UIKitTheme.symbolImage(["func", "function"],
                                               pointSize: 11,
                                               tint: UIKitTheme.hintIcon)
