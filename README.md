@@ -9,7 +9,7 @@ A clean result does **not** prove a device is not jailbroken. Hiding tools can d
 | Target | UI | Minimum iOS | In the released IPA |
 |---|---|---|---|
 | `JailbreakChecker` | SwiftUI | 16.0 | Yes |
-| `JailbreakCheckerUIKit` | UIKit | 13.0 | No, build it from source |
+| `JailbreakCheckerUIKit` | UIKit | 13.0 | Yes — embedded at `Payload/JailbreakChecker.app/EmbeddedUIKit/`; extract and re-sign separately |
 
 Both use the same scan engine and detection code.
 
@@ -75,7 +75,7 @@ Run the `JailbreakCheckerTests` scheme (⌘U). The tests cover scoring and probe
 
 ## Releases
 
-The [build workflow](.github/workflows/main.yml) runs the tests, builds the SwiftUI app and type-checks the UIKit target. A successful push to `main` or `master` publishes a release as `v0.1.<run number>`. Pushing a tag such as `v1.2.3` releases that version. The app version matches the release.
+The [build workflow](.github/workflows/main.yml) runs the tests, builds the SwiftUI app, builds the UIKit target for device (Release) and embeds it into the IPA. A successful push to `main` or `master` publishes a release as `v0.1.<run number>`. Pushing a tag such as `v1.2.3` releases that version. The app version matches the release.
 
 ## Project layout
 

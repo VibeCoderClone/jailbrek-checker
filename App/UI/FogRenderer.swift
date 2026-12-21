@@ -7,10 +7,18 @@
 //  near-black base, plus a radial highlight, vignette, and an
 //  ordered-dither grain pass.
 //
-//  Performance model (mirrors the reference page):
+//  Performance model (mirrors the reference page, then tightened):
 //    - noise layers are computed at low resolution (width/7 and
 //      width/5.2, clamped) and scaled up with smoothing,
 //    - the composite runs at device scale capped at 1.75×,
+//    - the noise core runs in Float32 (the output is quantized to
+//      8 bits per channel, so the Double→Float rounding is invisible)
+//      and the per-pixel coordinates are hoisted out of the inner loop,
+//    - everything that never changes between frames — the radial
+//      highlight, the vignette, and the ordered-dither grain — is
+//      baked ONCE per resize into static overlay images and drawn by
+//      the view above the animated frame, instead of being re-rasterized
+//      into every frame at full device resolution,
 //    - the grain tile is baked once per resize instead of per frame.
 //
 //  The renderer is plain Swift (no SwiftUI imports) so it can run on a
@@ -25,6 +33,9 @@ final class FogRenderer {
     // MARK: Noise permutation (LCG-seeded, deterministic like the page)
 
     private let perm: [UInt8]
+    /// perm[i] / 255 as Float — the hash chain's terminal lookup, so the
+    /// hot loop never converts bytes to floating point.
+    private let permFloat: [Float]
     private let colorSpace: CGColorSpace
 
     /// Serializes buffer (re)configuration against in-flight frame
@@ -43,26 +54,30 @@ final class FogRenderer {
             p.swapAt(i, min(j, i))
         }
         perm = p.map { UInt8($0) }
+        permFloat = perm.map { Float($0) * (1.0 / 255.0) }
         colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     }
 
-    private func hash(_ a: Int, _ b: Int, _ c: Int) -> Double {
+    @inline(__always)
+    private func hash(_ a: Int, _ b: Int, _ c: Int) -> Float {
         // Reference hash chain, computed in Int domain (perm values are
         // bytes; the nested additions index back into the table).
         let i1 = (Int(perm[a & 255]) + b) & 255
         let i2 = (Int(perm[i1]) + c) & 255
-        return Double(perm[i2]) * (1.0 / 255.0)
+        return permFloat[i2]
     }
 
     /// Quintic smoothstep (reference `fade`).
-    private func fade(_ t: Double) -> Double {
+    @inline(__always)
+    private func fade(_ t: Float) -> Float {
         t * t * t * (t * (t * 6 - 15) + 10)
     }
 
     /// 3D value noise (reference `vn`).
-    private func valueNoise(x: Double, y: Double, z: Double) -> Double {
+    @inline(__always)
+    private func valueNoise(x: Float, y: Float, z: Float) -> Float {
         let xi = Int(floor(x)), yi = Int(floor(y)), zi = Int(floor(z))
-        let u = fade(x - Double(xi)), v = fade(y - Double(yi)), w = fade(z - Double(zi))
+        let u = fade(x - Float(xi)), v = fade(y - Float(yi)), w = fade(z - Float(zi))
         let x1 = hash(xi, yi, zi), x2 = hash(xi + 1, yi, zi)
         let x3 = hash(xi, yi + 1, zi), x4 = hash(xi + 1, yi + 1, zi)
         let x5 = hash(xi, yi, zi + 1), x6 = hash(xi + 1, yi, zi + 1)
@@ -74,12 +89,13 @@ final class FogRenderer {
     }
 
     /// Fractal Brownian motion (reference `fbm`).
-    private func fbm(x: Double, y: Double, z: Double, octaves: Int) -> Double {
-        var value = 0.0, amplitude = 0.5, total = 0.0, frequency = 1.0
+    @inline(__always)
+    private func fbm(x: Float, y: Float, z: Float, octaves: Int) -> Float {
+        var value: Float = 0, amplitude: Float = 0.5, total: Float = 0, frequency: Float = 1
         for o in 0..<octaves {
             value += amplitude * valueNoise(x: x * frequency,
                                             y: y * frequency,
-                                            z: z * frequency + Double(o) * 23.17)
+                                            z: z * frequency + Float(o) * 23.17)
             total += amplitude
             frequency *= 2.03
             amplitude *= 0.5
@@ -105,6 +121,7 @@ final class FogRenderer {
     private var layerB: Layer?
     private var composite: CGContext?
     private var grainImage: CGImage?
+    private var atmosphereImage: CGImage?
     private var configuredFor: CGSize = .zero
     private var configuredScale: CGFloat = 0
 
@@ -125,7 +142,8 @@ final class FogRenderer {
 
     /// (Re)build buffers for a new view size. `pointSize` is the view
     /// size in points; `scale` is the display scale (capped to 1.75
-    /// like the reference page's devicePixelRatio clamp).
+    /// like the reference page's devicePixelRatio clamp). Also (re)bakes
+    /// the static overlay images — see staticOverlayImages().
     func configure(pointSize: CGSize, scale: CGFloat) {
         let size = CGSize(width: max(pointSize.width, 2),
                           height: max(pointSize.height, 2))
@@ -158,16 +176,30 @@ final class FogRenderer {
                               space: colorSpace,
                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         grainImage = makeGrainImage(width: w, height: h)
+        atmosphereImage = makeAtmosphereImage(width: w, height: h)
+    }
+
+    /// The two static overlays that used to be drawn into every frame:
+    /// the radial highlight + vignette ("atmosphere") and the
+    /// ordered-dither grain. Both are baked once per resize and never
+    /// change between frames, so the views stack them ON TOP of the
+    /// animated frame as plain layers/images. Source-over compositing is
+    /// associative, so fog ⊕ atmosphere ⊕ grain is pixel-identical to the
+    /// old single-canvas result.
+    func staticOverlayImages() -> (atmosphere: CGImage?, grain: CGImage?) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return (atmosphereImage, grainImage)
     }
 
     // MARK: Layer fill (reference `fillLayer`)
 
-    private static let bayer8: [[Double]] = [
+    private static let bayer8: [[Float]] = [
         [0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26],
         [12, 44, 4, 36, 14, 46, 6, 38], [60, 28, 52, 20, 62, 30, 54, 22],
         [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
         [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21],
-    ].map { row in row.map { Double($0) / 64.0 } }
+    ].map { row in row.map { Float($0) / 64.0 } }
 
     private func fillLayer(_ layer: Layer,
                            t: Double,
@@ -185,40 +217,62 @@ final class FogRenderer {
                            gain: Double) {
         let w = layer.width, h = layer.height
         let ptr = layer.data.assumingMemoryBound(to: UInt8.self)
-        let inv = 1.0 / (hi - lo)
-        let tz = t * evolve
+        let inv = Float(1.0 / (hi - lo))
+        let tz = Float(t * evolve)
+        let loF = Float(lo)
+        let warpF = Float(warp)
+        let gainF = Float(gain)
         let rByte = UInt8(max(0, min(255, red)))
         let gByte = UInt8(max(0, min(255, green)))
         let bByte = UInt8(max(0, min(255, blue)))
+        let rF = Float(rByte), gF = Float(gByte), bF = Float(bByte)
+
+        // Per-column source coordinates depend only on x, so compute them
+        // once per frame instead of once per pixel (3 divisions and a
+        // handful of multiplies saved per pixel).
+        var nxCol = [Float](repeating: 0, count: w)
+        var warpAx = [Float](repeating: 0, count: w)
+        var warpBx = [Float](repeating: 0, count: w)
+        let wf = Float(w), fF = Float(freq), oxF = Float(ox)
+        for x in 0..<w {
+            let nx = (Float(x) / wf) * fF + oxF
+            nxCol[x] = nx
+            warpAx[x] = nx * 0.85 + 11.3
+            warpBx[x] = nx * 0.85 + 3.1
+        }
 
         for y in 0..<h {
-            let ny = (Double(y) / Double(h)) * freq * 1.35 + oy
+            let ny = (Float(y) / Float(h)) * fF * 1.35 + Float(oy)
+            let nyA = ny * 0.85 + 7.7
+            let nyB = ny * 0.85 + 17.9
             let by = y & 7
+            let ditherRow = Self.bayer8[by]
+            var idx = y * w * 4
             for x in 0..<w {
-                let nx = (Double(x) / Double(w)) * freq + ox
-                let wx = fbm(x: nx * 0.85 + 11.3, y: ny * 0.85 + 7.7, z: tz, octaves: 2) - 0.5
-                let wy = fbm(x: nx * 0.85 + 3.1, y: ny * 0.85 + 17.9, z: tz + 5.2, octaves: 2) - 0.5
-                let v = fbm(x: nx + wx * warp, y: ny + wy * warp, z: tz, octaves: octaves)
+                let wx = fbm(x: warpAx[x], y: nyA, z: tz, octaves: 2) - 0.5
+                let wy = fbm(x: warpBx[x], y: nyB, z: tz + 5.2, octaves: 2) - 0.5
+                let v = fbm(x: nxCol[x] + wx * warpF, y: ny + wy * warpF, z: tz, octaves: octaves)
 
-                var a = (v - lo) * inv
+                var a = (v - loF) * inv
                 a = max(0, min(1, a))
                 a = a * a * (3 - 2 * a)                                   // smoothstep
-                a += (Self.bayer8[by][x & 7] - 0.5) * 0.14                // ordered dither
-                a = max(0, min(1, a)) * gain
+                a += (ditherRow[x & 7] - 0.5) * 0.14                      // ordered dither
+                a = max(0, min(1, a)) * gainF
 
                 let alpha = UInt8(a * 255)
-                let idx = (y * w + x) * 4
                 // Premultiplied buffer: color channels carry alpha.
-                ptr[idx] = UInt8(Double(rByte) * a)
-                ptr[idx + 1] = UInt8(Double(gByte) * a)
-                ptr[idx + 2] = UInt8(Double(bByte) * a)
+                ptr[idx] = UInt8(rF * a)
+                ptr[idx + 1] = UInt8(gF * a)
+                ptr[idx + 2] = UInt8(bF * a)
                 ptr[idx + 3] = alpha
+                idx += 4
             }
         }
     }
 
-    // MARK: Grain tile (reference ordered-dither grain pass)
+    // MARK: Static overlays (baked once per resize)
 
+    /// Ordered-dither grain tile (reference ordered-dither grain pass).
     private func makeGrainImage(width: Int, height: Int) -> CGImage? {
         guard let ctx = CGContext(data: nil,
                                   width: width,
@@ -251,10 +305,59 @@ final class FogRenderer {
         return ctx.makeImage()
     }
 
+    /// Radial highlight + vignette on a transparent canvas — the two
+    /// gradient passes the reference drew over every frame. Identical
+    /// geometry and gradients to the original composite passes; drawn by
+    /// the view between the fog frame and the grain overlay.
+    private func makeAtmosphereImage(width: Int, height: Int) -> CGImage? {
+        guard let ctx = CGContext(data: nil,
+                                  width: width,
+                                  height: height,
+                                  bitsPerComponent: 8,
+                                  bytesPerRow: width * 4,
+                                  space: colorSpace,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        let w = CGFloat(width), h = CGFloat(height)
+
+        // Radial highlight (rgba(122,150,220,0.10) → transparent).
+        let highlight = CGGradient(colorSpace: colorSpace,
+                                   colorComponents: [122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.10,
+                                                     122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.0],
+                                   locations: [0, 1], count: 2)
+        if let highlight {
+            ctx.drawRadialGradient(highlight,
+                                   startCenter: CGPoint(x: w * 0.5, y: h * 0.40),
+                                   startRadius: 0,
+                                   endCenter: CGPoint(x: w * 0.5, y: h * 0.40),
+                                   endRadius: max(w, h) * 0.8,
+                                   options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        }
+
+        // Vignette (transparent → rgba(0,0,0,0.45)).
+        let vignette = CGGradient(colorSpace: colorSpace,
+                                  colorComponents: [0, 0, 0, 0,
+                                                    0, 0, 0, 0.45],
+                                  locations: [0, 1], count: 2)
+        if let vignette {
+            ctx.drawRadialGradient(vignette,
+                                   startCenter: CGPoint(x: w * 0.5, y: h * 0.5),
+                                   startRadius: min(w, h) * 0.38,
+                                   endCenter: CGPoint(x: w * 0.5, y: h * 0.5),
+                                   endRadius: max(w, h) * 0.78,
+                                   options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        }
+        return ctx.makeImage()
+    }
+
     // MARK: Frame composition (reference `drawScene`)
 
-    /// Render one frame at logical time `t` (seconds). Returns the
-    /// composited image, or nil while buffers are unavailable.
+    /// Render one frame at logical time `t` (seconds): the near-black
+    /// base, the two animated noise layers and the depth haze. The
+    /// static highlight/vignette/grain are NOT included — the views stack
+    /// staticOverlayImages() above this frame, which keeps them out of
+    /// the per-frame raster work. Returns the composited image, or nil
+    /// while buffers are unavailable.
     func renderFrame(time t: Double) -> CGImage? {
         stateLock.lock()
         defer { stateLock.unlock() }
@@ -307,40 +410,6 @@ final class FogRenderer {
                                width: w * 1.14, height: h * 1.12))
         canvas.setBlendMode(.normal)
         canvas.setAlpha(1)
-
-        // Radial highlight (rgba(122,150,220,0.10) → transparent).
-        let highlight = CGGradient(colorSpace: colorSpace,
-                                   colorComponents: [122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.10,
-                                                     122.0 / 255.0, 150.0 / 255.0, 220.0 / 255.0, 0.0],
-                                   locations: [0, 1], count: 2)
-        if let highlight {
-            canvas.drawRadialGradient(highlight,
-                                      startCenter: CGPoint(x: w * 0.5, y: h * 0.40),
-                                      startRadius: 0,
-                                      endCenter: CGPoint(x: w * 0.5, y: h * 0.40),
-                                      endRadius: max(w, h) * 0.8,
-                                      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        }
-
-        // Vignette (transparent → rgba(0,0,0,0.45)).
-        let vignette = CGGradient(colorSpace: colorSpace,
-                                  colorComponents: [0, 0, 0, 0,
-                                                    0, 0, 0, 0.45],
-                                  locations: [0, 1], count: 2)
-        if let vignette {
-            canvas.drawRadialGradient(vignette,
-                                      startCenter: CGPoint(x: w * 0.5, y: h * 0.5),
-                                      startRadius: min(w, h) * 0.38,
-                                      endCenter: CGPoint(x: w * 0.5, y: h * 0.5),
-                                      endRadius: max(w, h) * 0.78,
-                                      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        }
-
-        // Grain pass.
-        if let grainImage {
-            canvas.setBlendMode(.normal)
-            canvas.draw(grainImage, in: CGRect(x: 0, y: 0, width: w, height: h))
-        }
 
         return canvas.makeImage()
     }
