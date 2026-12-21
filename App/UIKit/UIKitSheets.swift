@@ -424,9 +424,10 @@ final class LogsExpandAnimator: NSObject, UIViewControllerAnimatedTransitioning 
 
     func animateTransition(using transitionContext: UIViewControllerContextTransitioning) {
         let container = transitionContext.containerView
-        let key: UITransitionContextViewControllerKey = presenting ? .to : .from
-        guard let controller = transitionContext.viewController(forKey: key),
-              let view = transitionContext.view(forKey: key) ?? controller.view else {
+        let controllerKey: UITransitionContextViewControllerKey = presenting ? .to : .from
+        let viewKey: UITransitionContextViewKey = presenting ? .to : .from
+        guard let controller = transitionContext.viewController(forKey: controllerKey),
+              let view = transitionContext.view(forKey: viewKey) ?? controller.view else {
             transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
             return
         }
