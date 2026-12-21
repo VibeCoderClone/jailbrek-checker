@@ -30,6 +30,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # One source of truth for the release tag AND the app version.
+      # A pushed v* tag is used as is; everything else gets
+      # v<MAJOR.MINOR>.<run_number>. Only pushes publish a release.
+      - name: Decide version
+        id: rel
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="${BASE_VERSION}.${GITHUB_RUN_NUMBER}"
+          fi
+          VERSION="${TAG#v}"
+          # iOS accepts only 1 to 3 dot-separated integers.
+          if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Tag '$TAG' is not a valid app version (expected e.g. v1.2.3)"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Show toolchain
         run: |
           xcodebuild -version
@@ -74,6 +94,8 @@ jobs:
             | tee test.log | tail -n 40
 
       - name: Archive (unsigned)
+        env:
+          APP_VERSION: ${{ steps.rel.outputs.version }}
         run: |
           set -o pipefail
           xcodebuild archive \
@@ -87,6 +109,8 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             > build.log 2>&1 || { echo "=== COMPILER ERRORS ==="; grep -E "error:" build.log | sort -u | head -60; exit 1; }
 
       # Type-check the legacy UIKit target. It is NOT part of the app
@@ -107,10 +131,15 @@ jobs:
             > uikit-build.log 2>&1 || { echo "=== COMPILER ERRORS ==="; grep -E "error:" uikit-build.log | sort -u | head -60; exit 1; }
 
       - name: Package IPA
+        env:
+          APP_VERSION: ${{ steps.rel.outputs.version }}
         run: |
           APP=$(find "$RUNNER_TEMP/$SCHEME.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
           test -n "$APP" || { echo "No .app found in archive"; exit 1; }
-          echo "Packaging $APP"
+          # Fail the job if the built app does not carry the release version.
+          BUILT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist")
+          test "$BUILT" = "$APP_VERSION" || { echo "::error::App version $BUILT != release version $APP_VERSION"; exit 1; }
+          echo "Packaging $APP (version $BUILT)"
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
           mkdir -p build
@@ -135,20 +164,8 @@ jobs:
             uikit-build.log
           if-no-files-found: ignore
 
-      # Pushing a v* tag releases under that tag. Pushing to main/master releases
-      # automatically under v<MAJOR.MINOR>.<run_number>. PRs and manual runs never release.
-      - name: Decide release tag
-        id: rel
-        if: github.event_name == 'push'
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=${BASE_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Publish GitHub Release
-        if: steps.rel.outputs.tag != ''
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.tag }}

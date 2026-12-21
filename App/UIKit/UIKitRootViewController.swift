@@ -246,7 +246,7 @@ final class RootViewController: UIViewController {
                 target.alpha = 1
                 target.transform = .identity
             }
-            animator.start(afterDelay: delay)
+            animator.startAnimation(afterDelay: delay)
         }
     }
 }

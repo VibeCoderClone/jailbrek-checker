@@ -106,7 +106,7 @@ enum UIKitTheme {
     /// interface degrades gracefully instead of losing an icon.
     static func symbolImage(_ names: [String],
                             pointSize: CGFloat,
-                            weight: UIFont.Weight = .regular) -> UIImage? {
+                            weight: UIImage.SymbolWeight = .regular) -> UIImage? {
         let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
         for name in names {
             if let image = UIImage(systemName: name)?.applyingSymbolConfiguration(config) {
@@ -119,7 +119,7 @@ enum UIKitTheme {
     /// Tinted symbol with the same fallback chain.
     static func symbolImage(_ names: [String],
                             pointSize: CGFloat,
-                            weight: UIFont.Weight = .regular,
+                            weight: UIImage.SymbolWeight = .regular,
                             tint: UIColor) -> UIImage? {
         guard let image = symbolImage(names, pointSize: pointSize, weight: weight) else {
             return nil

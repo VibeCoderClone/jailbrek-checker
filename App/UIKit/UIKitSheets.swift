@@ -85,13 +85,18 @@ final class SheetSlideAnimator: NSObject, UIViewControllerAnimatedTransitioning 
 
     func animateTransition(using transitionContext: UIViewControllerContextTransitioning) {
         let container = transitionContext.containerView
-        let presentedView = transitionContext.view(forKey: presenting ? .to : .from)
-            ?? transitionContext.presentedViewController.view
-        guard let presentedView else {
+        let key: UITransitionContextViewControllerKey = presenting ? .to : .from
+        guard let presentedController = transitionContext.viewController(forKey: key),
+              let presentedView = transitionContext.view(forKey: presenting ? .to : .from)
+                ?? presentedController.view else {
             transitionContext.completeTransition(!transitionContext.transitionWasCancelled)
             return
         }
-        let finalFrame = transitionContext.finalFrame(for: transitionContext.presentedViewController)
+        // UIKit may report .zero as the final frame of a dismissed
+        // controller, so slide out from the view's current frame.
+        let finalFrame = presenting
+            ? transitionContext.finalFrame(for: presentedController)
+            : presentedView.frame
 
         if presenting {
             presentedView.frame = finalFrame.offsetBy(dx: 0, dy: finalFrame.height)
