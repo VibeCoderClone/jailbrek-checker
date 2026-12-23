@@ -26,7 +26,7 @@ enum AppTheme {
     // MARK: Backgrounds & surfaces
 
     /// body background: icon navy #0b1226
-    static let pageBackground = Color(hex: 0x0B1226)
+    static let pageBackground = Color(hex: 0x10272B)
     /// .card background: rgba(14,18,28,.55) over the fog canvas
     static let cardSurface = Color(hex: 0x0E1426, alpha: 0.55)
     /// card border: rgba(255,255,255,.09)
@@ -42,9 +42,9 @@ enum AppTheme {
 
     // MARK: Text
 
-    static let textPrimary = Color(hex: 0xF2F4F8)     // #f2f4f8
-    static let textMuted = Color(hex: 0x8F98A9)       // #8f98a9 (brand p)
-    static let textBody = Color(hex: 0x98A2B4)        // hintrow color
+    static let textPrimary = Color(hex: 0xECF3F0)     // #f2f4f8
+    static let textMuted = Color(hex: 0x97B0AE)       // #8f98a9 (brand p)
+    static let textBody = Color(hex: 0xB3C7C4)        // hintrow color
     static let textStepIdle = Color(hex: 0x8791A2)    // .slabel idle
     static let textStepDone = Color(hex: 0xB9C1CF)    // .step.done .slabel
     static let textFine = Color(hex: 0x6E7688)        // .fine
@@ -59,10 +59,10 @@ enum AppTheme {
     static let stateNeutral = Color(hex: 0x8E8E93)    // .dot idle
     static let stateRunning = Color(hex: 0xFF9F0A)    // .dot.run (orange)
     static let stateRunningIcon = Color(hex: 0x4DA3FF) // .step.run icon
-    static let stateOk = Color(hex: 0x30D158)         // .dot.ok / switches
-    static let stateWarn = Color(hex: 0xFFD60A)       // suspect verdict
-    static let stateElevated = Color(hex: 0xFF9F0A)   // elevated verdict
-    static let stateBad = Color(hex: 0xFF453A)        // .dot.bad / fail rows
+    static let stateOk = Color(hex: 0x5BD6A2)         // .dot.ok / switches
+    static let stateWarn = Color(hex: 0xF2D45C)       // suspect verdict
+    static let stateElevated = Color(hex: 0xF59E4C)   // elevated verdict
+    static let stateBad = Color(hex: 0xFF6B5E)        // .dot.bad / fail rows
 
     // MARK: Buttons & progress
 
@@ -73,6 +73,8 @@ enum AppTheme {
     static let progressTrack = Color.white.opacity(0.14)
     static let progressFillTop = Color(hex: 0x0A84FF)
     static let progressFillBottom = Color(hex: 0x5AC8FA)
+
+    static let quiet = Color(hex: 0x18353A)
 
     // MARK: Geometry
 

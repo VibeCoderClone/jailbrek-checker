@@ -182,6 +182,10 @@ final class ScanEngine: ObservableObject {
     /// Drives the idle hero card's probe-count chip.
     var plannedStepCount: Int { buildPlan().count }
 
+    var plannedSteps: [StepDisplay] {
+        buildPlan().map { StepDisplay(id: $0.id, title: $0.title, state: .pending, note: nil) }
+    }
+
     // MARK: Actions
 
     func startScan(env: any DeviceEnvironment) {
