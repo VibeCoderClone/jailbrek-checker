@@ -12,20 +12,27 @@ struct ContentView: View {
         ZStack {
             FogBackgroundView().ignoresSafeArea()
             main
-                .opacity(showOptions ? 0 : 1)
-                .scaleEffect(showOptions && !reduceMotion ? 0.92 : 1)
-                .accessibilityHidden(showOptions)
+                .opacity(overlayShown ? 0 : 1)
+                .scaleEffect(overlayShown && !reduceMotion ? 0.92 : 1)
+                .accessibilityHidden(overlayShown)
             if showOptions {
                 OptionsSheet(engine: engine) { showOptions = false }
                     .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 1.08)))
                     .zIndex(1)
             }
+            if showEvidence {
+                EvidenceSheet(engine: engine) { showEvidence = false }
+                    .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 1.08)))
+                    .zIndex(1)
+            }
         }
-        .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.45), value: showOptions)
+        .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.3, 1, duration: 0.45), value: overlayShown)
         .foregroundColor(AppTheme.textPrimary)
-        .sheet(isPresented: $showEvidence) { EvidenceSheet(engine: engine) }
         .sheet(isPresented: $showLogs) { LogSheet(entries: engine.logs) }
     }
+
+    /// True while a full-screen page covers the main screen.
+    private var overlayShown: Bool { showOptions || showEvidence }
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 8) {

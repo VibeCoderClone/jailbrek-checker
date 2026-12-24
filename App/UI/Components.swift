@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension ScanEngine {
     /// Every planned check, merged with live results.
@@ -43,7 +44,7 @@ struct CheckRow: View {
             }
             .frame(width: 64, height: 32)
             .opacity(step.state == .pending ? 0.4 : 1)
-            Image(systemName: icon).foregroundColor(color).frame(width: 22)
+            Image(systemName: Self.icon(for: step.id)).foregroundColor(color).frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
                 Text(step.title).font(.footnote)
                 Text(label).font(.caption2).foregroundColor(color)
@@ -76,8 +77,8 @@ struct CheckRow: View {
         }
     }
 
-    private var icon: String {
-        switch step.id {
+    static func icon(for moduleID: String) -> String {
+        switch moduleID {
         case EnvironmentProbeModule.moduleID: return "iphone"
         case LegacyArtifactsModule.moduleID: return "shippingbox"
         case OverlayAnchorsModule.moduleID, ExtendedOverlayModule.moduleID: return "folder"
@@ -93,7 +94,27 @@ struct CheckRow: View {
 /// Verbose log, opened from the main screen when enabled.
 struct LogSheet: View {
     let entries: [LogEntry]
+
+    /// "scroll" is the script icon; fall back if this OS lacks the symbol.
+    private var headerIcon: String {
+        UIImage(systemName: "scroll") == nil ? "doc.plaintext" : "scroll"
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Label("Verbose Logs", systemImage: headerIcon)
+                .font(.title2.bold())
+                .foregroundColor(AppTheme.textPrimary)
+                .padding(.horizontal, 20)
+                .padding(.top, 24)
+                .padding(.bottom, 12)
+                .accessibilityAddTraits(.isHeader)
+            logList
+        }
+        .background(AppTheme.pageBackground.ignoresSafeArea())
+    }
+
+    private var logList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 4) {
                 ForEach(entries) { e in
@@ -104,8 +125,8 @@ struct LogSheet: View {
             }
             .font(.system(size: 12, design: .monospaced))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
         }
-        .background(AppTheme.pageBackground.ignoresSafeArea())
     }
 }
