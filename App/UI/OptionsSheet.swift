@@ -15,12 +15,10 @@ struct OptionsSheet: View {
                         Image(systemName: "xmark").font(.title3).frame(width: 48, height: 48)
                     }
                     .accessibilityLabel("Close preferences")
-                    .inspectable("Close button", ["type": "Button", "symbol": "xmark"])
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Preferences").font(.title2.bold()).padding(.vertical, 12)
-                            .inspectable("Preferences title", ["type": "Text", "font": "title2 bold"])
                         row("scope", "Deep scan", "Sweeps more of the filesystem. Re-checks tripwires if they are on.", $engine.options.deepScan)
                         row("doc.plaintext", "Verbose log", "Shows detailed output from each check.", $engine.options.verboseLogs)
                         Label("Experimental", systemImage: "testtube.2")
@@ -47,7 +45,5 @@ struct OptionsSheet: View {
             .tint(AppTheme.stateOk)
         }
         .padding(.vertical, 14)
-        .inspectable(title, ["type": "Toggle row", "value": isOn.wrappedValue ? "on" : "off",
-                             "symbol": icon])
     }
 }
