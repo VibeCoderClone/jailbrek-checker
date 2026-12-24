@@ -59,17 +59,9 @@ struct ContentView: View {
             }
             .font(.subheadline.weight(.semibold))
 
-            GeometryReader { geo in
-                let rows = engine.rows
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        ForEach(rows) { step in
-                            CheckRow(step: step)
-                                .frame(minHeight: max(40, geo.size.height / CGFloat(max(rows.count, 1))))
-                        }
-                    }
-                }
-            }
+            ChecksList(rows: engine.rows)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
 
             Button {
                 if engine.phase == .running { engine.cancelScan() }

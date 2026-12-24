@@ -91,6 +91,104 @@ struct CheckRow: View {
     }
 }
 
+private struct ChecksFrameKey: PreferenceKey {
+    static let defaultValue: CGRect = .zero
+    static func reduce(value: inout CGRect, nextValue: () -> CGRect) { value = nextValue() }
+}
+
+/// The checks on the main screen, in a panel only as tall as it needs to
+/// be, up to `maxHeight`. When rows are hidden below, the bottom fades
+/// out and an arrow scrolls down.
+struct ChecksList: View {
+    let rows: [StepDisplay]
+
+    private static let rowHeight: CGFloat = 52
+    /// Five and a half rows, so a cut-off row hints at more.
+    private static let maxHeight: CGFloat = rowHeight * 5.5
+
+    /// The rows' frame as seen from the scroll view.
+    @State private var content: CGRect = .zero
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Explicit: the private state would make the synthesized init private.
+    init(rows: [StepDisplay]) {
+        self.rows = rows
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(rows) { step in
+                        CheckRow(step: step)
+                            .frame(minHeight: Self.rowHeight)
+                            .id(step.id)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(key: ChecksFrameKey.self,
+                                               value: geo.frame(in: .named("checks")))
+                    }
+                )
+            }
+            .coordinateSpace(name: "checks")
+            .onPreferenceChange(ChecksFrameKey.self) { content = $0 }
+            .frame(maxHeight: content.height > 0 ? min(content.height, Self.maxHeight)
+                                                 : Self.maxHeight)
+            .overlay {
+                GeometryReader { viewport in
+                    if content.maxY > viewport.size.height + 1 {
+                        moreBelow {
+                            scrollDown(proxy, viewportHeight: viewport.size.height)
+                        }
+                        .frame(width: viewport.size.width, height: viewport.size.height,
+                               alignment: .bottom)
+                    }
+                }
+            }
+            // Follow the scan, so the running check is never hidden.
+            .onChange(of: rows.first(where: { $0.state == .running })?.id) { running in
+                if let running { scroll(proxy, to: running, anchor: nil) }
+            }
+        }
+        .background(AppTheme.pageBackground.opacity(0.9))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius))
+    }
+
+    private func moreBelow(action: @escaping () -> Void) -> some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(colors: [AppTheme.pageBackground.opacity(0), AppTheme.pageBackground],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 72)
+                .allowsHitTesting(false)
+            Button(action: action) {
+                Image(systemName: "chevron.down")
+                    .font(.headline)
+                    .frame(width: 64, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Show more checks")
+        }
+    }
+
+    /// Moves down by up to three rows.
+    private func scrollDown(_ proxy: ScrollViewProxy, viewportHeight: CGFloat) {
+        guard !rows.isEmpty, content.height > 0 else { return }
+        let height = content.height / CGFloat(rows.count)
+        let firstHidden = Int((viewportHeight - content.minY) / height)
+        let target = max(0, min(rows.count - 1, firstHidden + 2))
+        scroll(proxy, to: rows[target].id, anchor: .bottom)
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, to id: String, anchor: UnitPoint?) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+            proxy.scrollTo(id, anchor: anchor)
+        }
+    }
+}
+
 /// Verbose log, opened from the main screen when enabled.
 struct LogSheet: View {
     let entries: [LogEntry]

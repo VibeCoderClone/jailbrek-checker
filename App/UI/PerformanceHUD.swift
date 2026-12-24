@@ -5,8 +5,7 @@
 //  Performance HUD, toggled by shaking the device. It lives in its own
 //  window so it stays above sheets, and it never intercepts touches.
 //
-//  Every value is measured. GPU time shows "n/a" because this app has
-//  no supported way to read it.
+//  Every value is measured. CPU, RAM and threads cover this app only.
 //
 
 import SwiftUI
@@ -59,16 +58,25 @@ enum PerformanceHUD {
 @MainActor
 final class PerformanceMonitor: NSObject, ObservableObject {
     nonisolated static let historyLength = 17
+    nonisolated static let threadRows = 5
+
+    struct ThreadLoad: Identifiable {
+        let id: UInt64
+        let name: String
+        let usage: Double
+    }
 
     @Published private(set) var fps: Int?
     @Published private(set) var cpu: Double?
     @Published private(set) var memory: String?
-    @Published private(set) var topThread: (name: String, usage: Double)?
+    @Published private(set) var threads: [ThreadLoad] = []
     @Published private(set) var cpuHistory: [Double] = []
 
     private var link: CADisplayLink?
     private var windowStart: CFTimeInterval = 0
     private var frames = 0
+    /// Keeps each unnamed thread's number the same between samples.
+    private var workerNumbers: [UInt64: Int] = [:]
 
     func start() {
         sampleSystem()
@@ -99,36 +107,34 @@ final class PerformanceMonitor: NSObject, ObservableObject {
     }
 
     private func sampleSystem() {
-        memory = Self.deviceMemory()
-        guard let usage = Self.threadUsage() else { return }
+        memory = Self.appMemory()
+        guard let usage = threadUsage() else { return }
         cpu = usage.total
-        topThread = (usage.topName, usage.topUsage)
+        threads = usage.busiest
         cpuHistory.append(usage.total)
         if cpuHistory.count > Self.historyLength {
             cpuHistory.removeFirst(cpuHistory.count - Self.historyLength)
         }
     }
 
-    /// CPU use of this app, summed over its threads (100% = one core).
-    private static func threadUsage() -> (total: Double, topName: String, topUsage: Double)? {
+    /// CPU use of this app, summed over its threads (100% = one core),
+    /// and its busiest threads.
+    private func threadUsage() -> (total: Double, busiest: [ThreadLoad])? {
         var list: thread_act_array_t?
         var count: mach_msg_type_number_t = 0
         guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS,
-              let threads = list else { return nil }
+              let ports = list else { return nil }
         defer {
             for i in 0..<Int(count) {
-                mach_port_deallocate(mach_task_self_, threads[i])
+                mach_port_deallocate(mach_task_self_, ports[i])
             }
             vm_deallocate(mach_task_self_,
-                          vm_address_t(UInt(bitPattern: threads)),
+                          vm_address_t(UInt(bitPattern: ports)),
                           vm_size_t(Int(count) * MemoryLayout<thread_t>.stride))
         }
 
-        // Sampling runs on the main thread.
-        let mainThread = pthread_mach_thread_np(pthread_self())
         var total = 0.0
-        var topName = "none"
-        var topUsage = 0.0
+        var samples: [(port: thread_t, id: UInt64, usage: Double)] = []
 
         for i in 0..<Int(count) {
             var info = thread_basic_info()
@@ -136,53 +142,61 @@ final class PerformanceMonitor: NSObject, ObservableObject {
                 MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
             let result = withUnsafeMutablePointer(to: &info) { pointer in
                 pointer.withMemoryRebound(to: integer_t.self, capacity: Int(size)) {
-                    thread_info(threads[i], thread_flavor_t(THREAD_BASIC_INFO), $0, &size)
+                    thread_info(ports[i], thread_flavor_t(THREAD_BASIC_INFO), $0, &size)
                 }
             }
             guard result == KERN_SUCCESS, info.flags & TH_FLAGS_IDLE == 0 else { continue }
 
             let usage = Double(info.cpu_usage) / Double(TH_USAGE_SCALE) * 100
             total += usage
-            if usage > topUsage {
-                topUsage = usage
-                topName = threads[i] == mainThread ? "Main thread" : threadName(threads[i])
+
+            var id = UInt64(ports[i])
+            if let handle = pthread_from_mach_thread_np(ports[i]) {
+                pthread_threadid_np(handle, &id)
+            }
+            samples.append((ports[i], id, usage))
+        }
+
+        // Ties (mostly idle threads at 0%) keep a fixed order.
+        samples.sort { $0.usage != $1.usage ? $0.usage > $1.usage : $0.id < $1.id }
+
+        // Sampling runs on the main thread.
+        let mainThread = pthread_mach_thread_np(pthread_self())
+        let busiest = samples.prefix(Self.threadRows).map { sample in
+            ThreadLoad(id: sample.id,
+                       name: sample.port == mainThread ? "Main thread"
+                           : threadName(sample.port, id: sample.id),
+                       usage: sample.usage)
+        }
+        return (total, busiest)
+    }
+
+    private func threadName(_ thread: thread_t, id: UInt64) -> String {
+        if let handle = pthread_from_mach_thread_np(thread) {
+            var buffer = [CChar](repeating: 0, count: 64)
+            if pthread_getname_np(handle, &buffer, buffer.count) == 0, buffer[0] != 0 {
+                // "com.apple.uikit.eventfetch-thread" -> "eventfetch-thread"
+                let full = String(cString: buffer)
+                return full.split(separator: ".").last.map { String($0) } ?? full
             }
         }
-        return (total, topName, topUsage)
+        let number = workerNumbers[id] ?? workerNumbers.count + 1
+        workerNumbers[id] = number
+        return "Worker \(number)"
     }
 
-    private static func threadName(_ thread: thread_t) -> String {
-        guard let handle = pthread_from_mach_thread_np(thread) else { return "Worker" }
-        var buffer = [CChar](repeating: 0, count: 64)
-        guard pthread_getname_np(handle, &buffer, buffer.count) == 0, buffer[0] != 0 else {
-            return "Worker"
-        }
-        return String(cString: buffer)
-    }
-
-    /// Device-wide memory in use (active + wired + compressed) / installed.
-    private static func deviceMemory() -> String? {
-        var stats = vm_statistics64_data_t()
+    /// This app's memory footprint, the figure Xcode's memory gauge tracks.
+    private static func appMemory() -> String? {
+        var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(
-            MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
-        let host = mach_host_self()
-        defer { mach_port_deallocate(mach_task_self_, host) }
-
-        let result = withUnsafeMutablePointer(to: &stats) { pointer in
+            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(host, HOST_VM_INFO64, $0, &count)
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        var pageSize: vm_size_t = 0
-        guard result == KERN_SUCCESS,
-              host_page_size(host, &pageSize) == KERN_SUCCESS else { return nil }
-
-        let pages = UInt64(stats.active_count) + UInt64(stats.wire_count)
-            + UInt64(stats.compressor_page_count)
-        let gigabyte = 1_073_741_824.0
-        let used = Double(pages) * Double(pageSize) / gigabyte
-        let installed = Double(ProcessInfo.processInfo.physicalMemory) / gigabyte
-        return String(format: "%.1f / %.0f GB", used, installed)
+        guard result == KERN_SUCCESS else { return nil }
+        return String(format: "%.1f MB", Double(info.phys_footprint) / 1_048_576)
     }
 }
 
@@ -200,15 +214,15 @@ struct PerformanceHUDView: View {
     private var panel: some View {
         VStack(spacing: 0) {
             row("FPS", monitor.fps.map { String($0) } ?? "–")
-            row("GPU", "n/a")
             row("CPU", monitor.cpu.map { percent($0) } ?? "–")
             row("RAM", monitor.memory ?? "–")
             graph
                 .frame(width: 144, height: 24)
                 .padding(.vertical, 4)
                 .accessibilityLabel("CPU sample graph")
-            row("Top: \(monitor.topThread?.name ?? "–")",
-                monitor.topThread.map { percent($0.usage) } ?? "–")
+            ForEach(monitor.threads) { thread in
+                row(thread.name, percent(thread.usage))
+            }
         }
         .font(.system(size: 11, design: .monospaced))
         .foregroundColor(AppTheme.textPrimary)

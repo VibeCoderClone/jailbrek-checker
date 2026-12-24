@@ -42,7 +42,11 @@ struct EvidenceSheet: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Gutter so the scrollbar never sits on the text.
+                    .padding(.trailing, 12)
                 }
+                // Moves the scrollbar in from the edge of the page.
+                .padding(.horizontal, 8)
             }
             .padding(.horizontal, 20)
             .frame(maxWidth: AppTheme.contentMaxWidth)
