@@ -2,8 +2,9 @@
 //  PerformanceHUD.swift
 //  JailbreakChecker
 //
-//  Performance HUD, toggled by shaking the device. It lives in its own
-//  window so it stays above sheets, and it never intercepts touches.
+//  Performance HUD and element picker, toggled by shaking the device.
+//  They live in their own window so they stay above sheets. It takes
+//  touches only while picking, and on the picker button.
 //
 //  Every value is measured. CPU, RAM and threads cover this app only.
 //
@@ -23,6 +24,15 @@ extension UIWindow {
     }
 }
 
+/// Lets touches through to the app unless `claims` says otherwise.
+private final class HUDWindow: UIWindow {
+    var claims: ((CGPoint) -> Bool)?
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        claims?(point) ?? false
+    }
+}
+
 @MainActor
 enum PerformanceHUD {
     private static var window: UIWindow?
@@ -37,12 +47,17 @@ enum PerformanceHUD {
             return
         }
         let newMonitor = PerformanceMonitor()
-        let host = UIHostingController(rootView: PerformanceHUDView(monitor: newMonitor))
+        let picker = PickerModel()
+        let host = UIHostingController(
+            rootView: DeveloperOverlayView(picker: picker, monitor: newMonitor))
         host.view.backgroundColor = .clear
 
-        let overlay = UIWindow(windowScene: scene)
+        let overlay = HUDWindow(windowScene: scene)
+        overlay.claims = { [weak picker] point in
+            guard let picker else { return false }
+            return picker.isPicking || picker.buttonFrame.contains(point)
+        }
         overlay.windowLevel = .alert + 1
-        overlay.isUserInteractionEnabled = false
         overlay.overrideUserInterfaceStyle = .dark
         overlay.rootViewController = host
         overlay.isHidden = false
@@ -75,8 +90,6 @@ final class PerformanceMonitor: NSObject, ObservableObject {
     private var link: CADisplayLink?
     private var windowStart: CFTimeInterval = 0
     private var frames = 0
-    /// Keeps each unnamed thread's number the same between samples.
-    private var workerNumbers: [UInt64: Int] = [:]
 
     func start() {
         sampleSystem()
@@ -165,13 +178,13 @@ final class PerformanceMonitor: NSObject, ObservableObject {
         let busiest = samples.prefix(Self.threadRows).map { sample in
             ThreadLoad(id: sample.id,
                        name: sample.port == mainThread ? "Main thread"
-                           : threadName(sample.port, id: sample.id),
+                           : Self.threadName(sample.port),
                        usage: sample.usage)
         }
         return (total, busiest)
     }
 
-    private func threadName(_ thread: thread_t, id: UInt64) -> String {
+    private static func threadName(_ thread: thread_t) -> String {
         if let handle = pthread_from_mach_thread_np(thread) {
             var buffer = [CChar](repeating: 0, count: 64)
             if pthread_getname_np(handle, &buffer, buffer.count) == 0, buffer[0] != 0 {
@@ -180,9 +193,7 @@ final class PerformanceMonitor: NSObject, ObservableObject {
                 return full.split(separator: ".").last.map { String($0) } ?? full
             }
         }
-        let number = workerNumbers[id] ?? workerNumbers.count + 1
-        workerNumbers[id] = number
-        return "Worker \(number)"
+        return "<anonymous>"
     }
 
     /// This app's memory footprint, the figure Xcode's memory gauge tracks.

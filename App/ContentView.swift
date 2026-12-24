@@ -11,7 +11,9 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             FogBackgroundView().ignoresSafeArea()
+                .environment(\.inspectionHidden, overlayShown || showLogs)
             main
+                .environment(\.inspectionHidden, overlayShown || showLogs)
                 .opacity(overlayShown ? 0 : 1)
                 .scaleEffect(overlayShown && !reduceMotion ? 0.92 : 1)
                 .accessibilityHidden(overlayShown)
@@ -42,19 +44,29 @@ struct ContentView: View {
                     Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 48, height: 48)
                 }
                 .accessibilityLabel("Options")
+                .inspectable("Options button", ["type": "Button", "symbol": "slider.horizontal.3",
+                                                "opens": "Preferences"])
             }
             Text(engine.statusText).font(.title2.bold()).foregroundColor(titleColor)
+                .inspectable("Status title", ["type": "Text", "text": engine.statusText,
+                                              "font": "title2 bold", "color": titleColor.hexString])
             Text(subtitle).font(.subheadline).foregroundColor(AppTheme.textBody)
+                .inspectable("Status detail", ["type": "Text", "text": subtitle, "font": "subheadline",
+                                               "color": AppTheme.textBody.hexString])
             HStack {
                 Text(summary)
+                    .inspectable("Check count", ["type": "Text", "text": summary])
                 Spacer()
                 if engine.options.verboseLogs && !engine.logs.isEmpty {
-                    Button("Log") { showLogs = true }.padding(.trailing, 8)
+                    Button("Log") { showLogs = true }
+                        .inspectable("Log button", ["type": "Button", "opens": "Verbose Logs"])
+                        .padding(.trailing, 8)
                 }
                 if engine.evidenceAvailable {
                     Button { showEvidence = true } label: {
                         HStack(spacing: 4) { Text("View findings"); Image(systemName: "chevron.right") }
                     }
+                    .inspectable("View findings", ["type": "Button", "opens": "Findings"])
                 }
             }
             .font(.subheadline.weight(.semibold))
@@ -74,6 +86,10 @@ struct ContentView: View {
                     .foregroundColor(engine.phase == .running ? AppTheme.textPrimary : AppTheme.pageBackground)
             }
             .buttonStyle(PressableButtonStyle())
+            .inspectable("Scan button", [
+                "type": "Button", "title": buttonTitle, "shape": "Capsule",
+                "fill": (engine.phase == .running ? AppTheme.quiet : AppTheme.textPrimary).hexString,
+            ])
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 16)

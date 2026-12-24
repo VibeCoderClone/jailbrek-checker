@@ -13,6 +13,8 @@ struct FogBackgroundView: View {
         }
         .background(AppTheme.pageBackground)
         .accessibilityHidden(true)
+        .inspectable("Fog background", ["type": "FogBackgroundView", "grid": "160 × 347",
+                                        "shades": "4", "rate": "10 fps"])
     }
 
     private static let bayer: [Double] = (0..<64).map { i in

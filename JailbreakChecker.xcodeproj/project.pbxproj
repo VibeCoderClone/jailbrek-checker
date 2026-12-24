@@ -12,6 +12,7 @@
 		000000007869C050DC5A99A5 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000083A97489C12BBBB0 /* AppModel.swift */; };
 		00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000773FB16A035E34F /* ScanEngine.swift */; };
 		000000004A214A538A534881 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000BBC9FA02BDFCABE4 /* Components.swift */; };
+		0000000051B0EFCF53FBC52F /* ElementPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000D36F43EF289096D8 /* ElementPicker.swift */; };
 		0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */; };
 		000000004136B1CA8380B254 /* FogBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000075B9E35CF484AC57 /* FogBackgroundView.swift */; };
 		000000007228C8FF9F360076 /* FogRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000FB5B33F13B3E34B1 /* FogRenderer.swift */; };
@@ -72,6 +73,7 @@
 		000000000773FB16A035E34F /* ScanEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScanEngine.swift"; sourceTree = "<group>"; };
 		00000000D4336173220BEF1E /* JailbreakCheckerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JailbreakCheckerApp.swift"; sourceTree = "<group>"; };
 		00000000BBC9FA02BDFCABE4 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
+		00000000D36F43EF289096D8 /* ElementPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ElementPicker.swift"; sourceTree = "<group>"; };
 		00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EvidenceSheet.swift"; sourceTree = "<group>"; };
 		0000000075B9E35CF484AC57 /* FogBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogBackgroundView.swift"; sourceTree = "<group>"; };
 		00000000FB5B33F13B3E34B1 /* FogRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FogRenderer.swift"; sourceTree = "<group>"; };
@@ -193,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				00000000BBC9FA02BDFCABE4 /* Components.swift */,
+				00000000D36F43EF289096D8 /* ElementPicker.swift */,
 				00000000076FB6E19B6F8D52 /* EvidenceSheet.swift */,
 				0000000075B9E35CF484AC57 /* FogBackgroundView.swift */,
 				00000000FB5B33F13B3E34B1 /* FogRenderer.swift */,
@@ -355,6 +358,7 @@
 				000000007869C050DC5A99A5 /* AppModel.swift in Sources */,
 				00000000C5D5BBB4BB387E36 /* ScanEngine.swift in Sources */,
 				000000004A214A538A534881 /* Components.swift in Sources */,
+				0000000051B0EFCF53FBC52F /* ElementPicker.swift in Sources */,
 				0000000058526A04EF75B6C5 /* EvidenceSheet.swift in Sources */,
 				000000004136B1CA8380B254 /* FogBackgroundView.swift in Sources */,
 				000000007228C8FF9F360076 /* FogRenderer.swift in Sources */,

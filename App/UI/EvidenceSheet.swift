@@ -30,10 +30,12 @@ struct EvidenceSheet: View {
                         Image(systemName: "xmark").font(.title3).frame(width: 48, height: 48)
                     }
                     .accessibilityLabel("Close findings")
+                    .inspectable("Close button", ["type": "Button", "symbol": "xmark"])
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Findings").font(.title2.bold()).padding(.vertical, 12)
+                            .inspectable("Findings title", ["type": "Text", "font": "title2 bold"])
                         if let report = engine.report {
                             content(report)
                         } else {
@@ -68,6 +70,9 @@ struct EvidenceSheet: View {
             caption("Risk score = P(jailbreak | evidence), combined across \(verdict.independentGroups) independent Strong-or-better evidence group(s) (Weak corroboration is documented in the rules below).")
             caption("Scan duration \(String(format: "%.1f", report.duration)) s · \(modeSummary(report))")
         }
+        .inspectable("Verdict", ["type": "Row", "band": bandTitle(verdict.band),
+                                 "score": String(format: "%.0f%%", verdict.score * 100),
+                                 "color": bandColor(verdict.band).hexString])
 
         if !verdict.appliedRules.isEmpty {
             row("function") {
@@ -76,6 +81,7 @@ struct EvidenceSheet: View {
                     caption(rule)
                 }
             }
+            .inspectable("Scoring rules", ["type": "Row", "rules": "\(verdict.appliedRules.count)"])
         }
 
         row("iphone") {
@@ -88,6 +94,7 @@ struct EvidenceSheet: View {
                 }
             }
         }
+        .inspectable("Device and scan", ["type": "Row", "facts": "\(report.deviceFacts.count)"])
 
         Label("Findings by scan step", systemImage: "list.bullet")
             .font(.footnote.bold())
@@ -96,6 +103,11 @@ struct EvidenceSheet: View {
 
         ForEach(report.outcomes, id: \.moduleID) { outcome in
             outcomeRow(outcome)
+                .inspectable(title(for: outcome.moduleID), [
+                    "type": "Result row", "id": outcome.moduleID,
+                    "result": status(for: outcome.result).label,
+                    "findings": "\(outcome.evidence.count)",
+                ])
         }
 
         caption("This score is a calibrated estimate from public, read-only signals — not a guarantee. Evasion tools can hide from any client-side probe; use the result as one input in a larger trust decision. See the compliance notes shipped with this app's source for the full assessment.")

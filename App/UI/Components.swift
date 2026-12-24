@@ -53,6 +53,8 @@ struct CheckRow: View {
         }
         .animation(.easeOut(duration: 0.5), value: step.state)
         .accessibilityElement(children: .combine)
+        .inspectable(step.title, ["type": "CheckRow", "id": step.id, "state": label,
+                                  "symbol": Self.icon(for: step.id), "color": color.hexString])
     }
 
     private var label: String {
@@ -155,6 +157,9 @@ struct ChecksList: View {
         }
         .background(AppTheme.pageBackground.opacity(0.9))
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius))
+        .inspectable("Checks list", ["type": "ScrollView", "rows": "\(rows.count)",
+                                     "max height": "\(Int(Self.maxHeight)) pt",
+                                     "fill": AppTheme.pageBackground.hexString])
     }
 
     private func moreBelow(action: @escaping () -> Void) -> some View {
@@ -170,6 +175,7 @@ struct ChecksList: View {
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Show more checks")
+            .inspectable("Scroll arrow", ["type": "Button", "symbol": "chevron.down"])
         }
     }
 
@@ -207,7 +213,11 @@ struct LogSheet: View {
                 .padding(.top, 24)
                 .padding(.bottom, 12)
                 .accessibilityAddTraits(.isHeader)
+                .inspectable("Verbose Logs header", ["type": "Label", "symbol": headerIcon,
+                                                     "font": "title2 bold"])
             logList
+                .inspectable("Log list", ["type": "ScrollView", "lines": "\(entries.count)",
+                                          "font": "12 pt monospaced"])
         }
         .background(AppTheme.pageBackground.ignoresSafeArea())
     }
